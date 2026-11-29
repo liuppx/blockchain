@@ -66,9 +66,41 @@
     }
   }
 
+  // 见习期:新成员的核验**照常记录**,但在满见习期之前不计入可信度
+  // (node/src/knowledge.rs 的 is_established:joined_height + probation_blocks <= 高度)。
+  // "什么时候满"是可以算的,应该直接告诉人——不然"我的核验为什么不算数"只能靠猜。
+  //
+  //   probationLeft({joined_height, established, inviter}, currentHeight, probationBlocks)
+  //     → null   拿不到参数,不下结论
+  //     → 0      已满(创始成员永远为 0)
+  //     → >0     还差多少块
+  function probationLeft(member, currentHeight, probationBlocks) {
+    if (!member) return null;
+    if (Number(member.inviter) === 0) return 0;         // 创始成员无见习期
+    if (!member.established && !probationBlocks) return null; // 不知道见习期长度,不下结论
+    if (member.established) return 0;
+    const joined = Number(member.joined_height);
+    const now = Number(currentHeight);
+    if (!Number.isFinite(joined) || !Number.isFinite(now)) return null;
+    return Math.max(0, joined + Number(probationBlocks) - now);
+  }
+
+  // 把"还差多少块"说成块与天(出块约 1.2 秒,一天约 7.2 万块)。
+  function probationText(left, secondsPerBlock) {
+    if (left === null || left === undefined) return "";
+    if (left <= 0) return "";
+    const spb = Number(secondsPerBlock) || 1.204;
+    const days = left * spb / 86400;
+    const blocks = `还差 ${left.toLocaleString()} 块`;
+    if (days < 1) return `${blocks}(约 ${Math.max(1, Math.round(days * 24))} 小时)`;
+    return `${blocks}(约 ${days.toFixed(1)} 天)`;
+  }
+
   const api = {
     hexToBytes,
     checkAction,
+    probationLeft,
+    probationText,
     token() { return root.localStorage.getItem(TOKEN_KEY) || ""; },
     setToken(t) { t ? root.localStorage.setItem(TOKEN_KEY, t.trim()) : root.localStorage.removeItem(TOKEN_KEY); },
     // 只看旧密钥在不在、以及删掉它;不读取、不解密内容

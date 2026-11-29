@@ -83,6 +83,7 @@ jobs:
           node --test tools/explorer/test/assign.test.mjs
           node --test tools/explorer/test/wallet.test.mjs
           node --test tools/explorer/test/ontology.test.mjs
+          node --test tools/explorer/test/probation.test.mjs
 
       - name: knowledge tooling (import / graph / zx CLI) — gate
         # 这三个工具共用同一套单元解析规则(kgraph),所以对同一个目录必须读出同样的结果。

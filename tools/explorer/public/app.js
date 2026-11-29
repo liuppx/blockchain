@@ -488,14 +488,23 @@ async function showUnit(id) {
     const memberById = new Map(((members && members.items) || []).map(m => [String(m.id), m]));
     const info = await j("/rpc/info?format=json").catch(() => null);
     const probationBlocks = Number((info && info.probation_blocks) || 0);
-    // 见习期判断与链上一致(node/src/knowledge.rs 的 is_established):
-    // 创始成员(inviter == 0)无见习期;其余要 joined_height + probation_blocks <= 核验高度。
+    // 见习期判断与链上一致(node/src/knowledge.rs 的 is_established),判定式在
+    // ZXUtil.probationLeft 里,与成员页共用同一份:
+    // 计入可信度 ⟺ 创始成员,或 joined_height + probation_blocks <= 核验高度。
+    // 注意是**核验当时**的高度——见习期内做的核验,后来满了也不算数。
     const qualifiedAt = (verifier, height) => {
       const m = memberById.get(String(verifier));
       if (!m) return null;                       // 拿不到成员信息:不乱说
       if (Number(m.inviter) === 0) return true;    // 创始成员
       if (!probationBlocks) return null;          // 不知道见习期长度:不下结论
       return Number(m.joined_height) + probationBlocks <= Number(height);
+    };
+    // 那个核验人当时差多少才满见习期
+    const leftAt = (verifier, height) => {
+      const m = memberById.get(String(verifier));
+      if (!m || Number(m.inviter) === 0) return null;
+      const left = Number(m.joined_height) + probationBlocks - Number(height);
+      return left > 0 ? left : null;
     };
     const vers = u.versions.slice().reverse().map((v, vi) => {
       const c = v.credibility;
@@ -504,9 +513,11 @@ async function showUnit(id) {
       const stale = c.stale_cites.map(s => `<div class='err'>引用已过时:#${esc(s.unit)} 引用 v${esc(s.cited)},当前 v${esc(s.current)}</div>`).join("");
       const ver = v.verifications.length ? v.verifications.map(r => {
         const q = qualifiedAt(r.verifier, r.height);
+        const left = q === false ? leftAt(r.verifier, r.height) : null;
         const badge = q === null ? "" :
           q ? " <span class='ok'>计入可信度</span>" :
-              " <span class='mut'>(核验时仍在见习期,不计入可信度)</span>";
+              " <span class='mut'>(核验时仍在见习期,不计入可信度" +
+                (left ? ";当时还差 " + esc(ZXUtil.probationText(left)) : "") + ")</span>";
         return `account ${esc(r.verifier)} · ${r.verdict === "pass" ? "通过" : "需修改"} · height ${esc(r.height)}${badge}` +
         (r.note_hash && !/^0+$/.test(r.note_hash)
           ? `<br><span class='mut'>说明:${esc(short(r.note_hash))} <a class='link' data-note='${esc(r.note_hash)}'>看原文</a></span>`

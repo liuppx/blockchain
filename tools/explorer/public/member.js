@@ -15,15 +15,38 @@
   let restoring = null;  // 正在进行的恢复登录(避免初始化与钱包宣告两处同时请求)
 
   // ---- 身份 -----------------------------------------------------------------
-  async function findAccount(pubkey) {
+  // 成员目录里有 joined_height / inviter / established;算"什么时候满见习期"要用。
+  let memberById = new Map();
+  async function loadMembers() {
     const ms = (await j("/members?limit=500")).items || [];
-    for (const m of ms) {
+    memberById = new Map(ms.map((m) => [String(m.id), m]));
+    return memberById;
+  }
+
+  async function findAccount(pubkey) {
+    const ms = await loadMembers();
+    for (const m of ms.values()) {
       try {
         const a = await j("/account/" + m.id);
         if (a.pubkey === pubkey) return { id: m.id, established: m.established, nonce: a.nonce };
       } catch (_) { /* 跳过 */ }
     }
     return null;
+  }
+
+  // 我的见习期还差多少(块 + 天)。链上判定是
+  // joined_height + probation_blocks <= 高度(node/src/knowledge.rs 的 is_established)。
+  async function myProbationLeft(id) {
+    try {
+      const m = memberById.get(String(id));
+      if (!m) return null;
+      const h = await j("/height");
+      const info = await j("/rpc/info?format=json").catch(() => null);
+      const prob = Number((info && info.probation_blocks) || 0);
+      return ZXUtil.probationLeft(m, Number(h && h.height), prob);
+    } catch (_) {
+      return null;
+    }
   }
 
   function status() {
@@ -236,10 +259,13 @@
     }
 
     const acct = session.account;
+    // 见习期还差多久:算得到就说出来,别让人猜("我的核验为什么不算数")
+    const left = acct ? await myProbationLeft(acct.id) : null;
+    const leftText = left === null ? "" : ZXUtil.probationText(left);
     setView(`<h2 style='border:0;padding:0 0 8px'>我的身份</h2>
       <kv><b>公钥</b><span class='mono'>${esc(session.pubkey)}</span></kv>
       <kv><b>密钥</b><span>由夜莺钱包保管 <span class='mut'>(每次签名都在钱包里确认;本机不保存任何密钥)</span></span></kv>
-      <kv><b>状态</b><span id='idState'>${acct ? `账户 ${esc(acct.id)} · ${acct.established ? "已过见习期" : "见习期中(核验照常记录,但暂不计入可信度)"}` : "这个公钥还不是测试网成员:把它发给邀请你的成员"}</span></kv>
+      <kv><b>状态</b><span id='idState'>${acct ? `账户 ${esc(acct.id)} · ${acct.established ? "已过见习期" : "见习期中(核验照常记录,但暂不计入可信度)"}${leftText ? " · " + esc(leftText) : ""}` : "这个公钥还不是测试网成员:把它发给邀请你的成员"}</span></kv>
       ${acct ? "" : `<p><button id='idCopyPk'>复制公钥</button> <span id='idCopyMsg' class='mut'>发给邀请你的成员;对方邀请后,刷新本页就能看到你的账户号</span></p>`}
       ${acct ? "<div id='idEcon'><p class='mut'>正在读取你的核验任务与积分…</p></div>" : ""}
       <p><button id='idLock'>退出</button></p>
@@ -389,8 +415,17 @@
     const noteLines = notes.length
       ? `<p class='mut'>已有核验说明:${notes.map((x) => `#${esc(x.verifier)} <a class='link' data-note='${esc(x.note_hash)}'>看原文</a>`).join("、")}</p>`
       : "";
+    // 见习期的核验**不计入**可信度,而且计入与否按**核验当时**的高度判定
+    // (node/src/knowledge.rs 的 is_established)——所以旧版本的核验即使后来满了也不算数,
+    // 要算数得核验一个"满见习期之后发布的版本"。这句话不说,人只会觉得白干。
+    const myLeft = me && me.established ? 0 : await myProbationLeft(me && me.id);
+    const probationNote = me && !me.established
+      ? `<p class='err'>你还在见习期:核验照常记录,但<b>暂不计入可信度</b>。` +
+        (myLeft === null ? "" : `还差 ${esc(ZXUtil.probationText(myLeft))}。`) +
+        `满见习期之后核验的版本才计入。</p>`
+      : "";
     slot.innerHTML = head + assignNote + noteLines + (mine ? `<p>你之前的结论:<b>${mine.verdict === "pass" ? "通过" : "需修改"}</b>(高度 ${esc(mine.height)})。再次提交会以最新的结论为准。</p>` : "")
-      + (me.established ? "" : "<p class='err'>你还在见习期:核验照常记录,但暂不计入可信度。</p>")
+      + probationNote
       + checks
       + `<p class='mut'>你只对<b>核验当时能知道的事</b>负责;后来出现的新证据推翻它,是"诚实的错",不会受罚。
          有真正的学术争议时,不要强行判对错,可以写一个观点不同的新单元。</p>
