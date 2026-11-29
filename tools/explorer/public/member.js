@@ -41,7 +41,7 @@
       const m = memberById.get(String(id));
       if (!m) return null;
       const h = await j("/height");
-      const info = await j("/rpc/info?format=json").catch(() => null);
+      const info = await j("/info?format=json").catch(() => null);
       const prob = Number((info && info.probation_blocks) || 0);
       return ZXUtil.probationLeft(m, Number(h && h.height), prob);
     } catch (_) {
@@ -237,7 +237,13 @@
   // ---- 「我的身份」页 ----------------------------------------------------------
   function msg(id, text, cls = "mut") { const m = el(id); if (m) { m.className = cls; m.textContent = text; } }
 
+  // 页面重画的次序:showIdentity 里有 await(要算见习期还差多久),两次调用可能交错,
+  // 后一次 setView 会把前一次的 DOM 换掉 ⇒ 之后取的 el("idLock") 可能是 null。
+  // 用一个递增的序号:只有最后一次调用的结果才允许渲染与挂监听。
+  let identitySeq = 0;
+
   async function showIdentity() {
+    const mine = ++identitySeq;
     const useWallet = (id, msgId) => {
       if (!el(id)) return;
       el(id).addEventListener("click", async () => {
@@ -261,6 +267,9 @@
     const acct = session.account;
     // 见习期还差多久:算得到就说出来,别让人猜("我的核验为什么不算数")
     const left = acct ? await myProbationLeft(acct.id) : null;
+    // 上面这一 await 期间可能又来了一次 showIdentity:那时这一次的渲染就作废了
+    // (否则两次 setView 交错,后一次会把前一次的 DOM 换掉,监听器挂到已脱离文档的节点上)。
+    if (mine !== identitySeq) return;
     const leftText = left === null ? "" : ZXUtil.probationText(left);
     setView(`<h2 style='border:0;padding:0 0 8px'>我的身份</h2>
       <kv><b>公钥</b><span class='mono'>${esc(session.pubkey)}</span></kv>
@@ -275,13 +284,16 @@
       ${acct && acct.established ? `<h3 class='md'>邀请新成员</h3>
         <p class='mut'>新成员在夜莺钱包「账户管理 → 创建钱包 → 知行图钱包」里创建账户,用钱包登录本站后点「复制公钥」发给你。新成员有见习期;每位成员每天最多邀请一人。</p>
         <p><input id='invPk' size='70' placeholder='新成员的公钥(64 位十六进制)'> <button id='invGo'>邀请</button> <span id='invMsg'></span></p>` : ""}`);
-    el("idLock").addEventListener("click", () => { session = null; status(); showIdentity(); });
+    // 这些监听器挂在刚渲染出来的节点上:元素可能已被另一次渲染换掉,
+    // 所以都要判空(否则页面会抛 "Cannot set properties of null")。
+    const on = (id, ev, fn) => { const n = el(id); if (n) n.addEventListener(ev, fn); };
+    on("idLock", "click", () => { session = null; status(); showIdentity(); });
     if (acct) renderEconomy(acct.id).catch(() => { if (el("idEcon")) el("idEcon").innerHTML = ""; });
     if (el("idCopyPk")) el("idCopyPk").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(session.pubkey); msg("idCopyMsg", "已复制。发给邀请你的成员;对方邀请后,刷新本页", "ok"); }
       catch (_) { msg("idCopyMsg", "复制失败,请手动选中上面的公钥复制", "err"); }
     });
-    el("idTokSave").addEventListener("click", () => { U.setToken(el("idTok").value); el("idTok").value = ""; msg("idTokMsg", "已保存", "ok"); });
+    on("idTokSave", "click", () => { const n = el("idTok"); if (!n) return; U.setToken(n.value); n.value = ""; msg("idTokMsg", "已保存", "ok"); });
     if (el("invGo")) el("invGo").addEventListener("click", async () => {
       const pk = el("invPk").value.trim().toLowerCase();
       if (!/^[0-9a-f]{64}$/.test(pk)) return msg("invMsg", "公钥应为 64 位十六进制", "err");

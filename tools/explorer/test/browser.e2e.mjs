@@ -206,6 +206,12 @@ test("浏览器:导入身份 → 写作 → 修订 → 核验 → 邀请 → 检
     await loginWithWallet(p);
     const state = await p.$eval("#idState", (e) => e.textContent);
     assert.match(state, /账户 \d+/, "登录后应显示账户编号:" + state);
+    // 见习期还差多久要说出来(算得到就说,别让人猜"我的核验为什么不算数")。
+    // 注意本地链的见习期只有几块,所以可能已经满了——满的时候就不该有这段文字。
+    const member = (await rpc("/members?limit=200")).items.find((m) => m.established === false);
+    if (member) {
+      assert.match(state, /还差 \d/, "仍在见习期的成员应看到还差多少:" + state);
+    }
 
     // 该密钥要在链上是成员才能写;不是的话先由链上邀请(见下面的邀请用例)
     const token = process.env.TEST_WRITE_TOKEN || "local-dev-token";

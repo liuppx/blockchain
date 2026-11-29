@@ -67,7 +67,7 @@ gen() {
     # Short probation / invite cooldown so the demo is quick.
     local doms; doms="$(domain_ids)"
     echo; echo "[knowledge]"; echo "domains = [$doms]"; echo "legacy_submissions = true"
-    echo "probation_blocks = 5"; echo "invite_cooldown_blocks = 2"
+    echo "probation_blocks = ${LOCAL_PROBATION_BLOCKS:-5}"; echo "invite_cooldown_blocks = 2"
   } > "$D/genesis.toml"
   {
     echo "genesis = \"$D/genesis.toml\""

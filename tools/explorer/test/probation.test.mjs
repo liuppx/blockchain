@@ -56,6 +56,13 @@ test("不到一天时说小时", () => {
   assert.match(t, /小时/);
 });
 
+test("不到一小时时说分钟", () => {
+  // 本地开发链的见习期只有 5 块,说"约 1 小时"是错的
+  const t = util.probationText(4);
+  assert.match(t, /分钟/);
+  assert.doesNotMatch(t, /小时/);
+});
+
 test("已满时不啰嗦", () => {
   assert.equal(util.probationText(0), "");
   assert.equal(util.probationText(null), "");

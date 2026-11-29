@@ -85,15 +85,16 @@
     return Math.max(0, joined + Number(probationBlocks) - now);
   }
 
-  // 把"还差多少块"说成块与天(出块约 1.2 秒,一天约 7.2 万块)。
+  // 把"还差多少块"说成块与时间(出块约 1.2 秒,一天约 7.2 万块)。
   function probationText(left, secondsPerBlock) {
     if (left === null || left === undefined) return "";
     if (left <= 0) return "";
     const spb = Number(secondsPerBlock) || 1.204;
-    const days = left * spb / 86400;
+    const secs = left * spb;
     const blocks = `还差 ${left.toLocaleString()} 块`;
-    if (days < 1) return `${blocks}(约 ${Math.max(1, Math.round(days * 24))} 小时)`;
-    return `${blocks}(约 ${days.toFixed(1)} 天)`;
+    if (secs < 3600) return `${blocks}(约 ${Math.max(1, Math.round(secs / 60))} 分钟)`;
+    if (secs < 86400) return `${blocks}(约 ${(secs / 3600).toFixed(1)} 小时)`;
+    return `${blocks}(约 ${(secs / 86400).toFixed(1)} 天)`;
   }
 
   const api = {

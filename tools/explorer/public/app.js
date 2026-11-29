@@ -6,6 +6,8 @@
 // endpoints use the {total,cursor,items:[…]} page envelope; u64s are lossless quoted strings.
 let RPC = "/rpc";
 let timer = null;
+// 单元页重画的序号(见 showUnit):只有最后一次调用才允许渲染
+let unitSeq = 0;
 
 async function j(path) {
   const r = await fetch(RPC + path, { headers: { "Accept": "application/json" } });
@@ -479,14 +481,18 @@ async function runSearch() {
 async function showUnit(id) {
   history.replaceState(null, "", "#unit/" + id);
   setView("<span class='mut'>loading…</span>");
+  // 下面有几次 await(要读成员目录与 /info)。两次调用可能交错,
+  // 后一次 setView 会把前一次的 DOM 换掉 ⇒ 之后取的节点可能是 null。
+  // 用递增序号:只有最后一次调用的结果才允许渲染。
+  const seq = ++unitSeq;
   try {
     const u = await j("/unit/" + id);
     // 核验人有没有资格计入可信度:链上的核验记录只有 {verifier,verdict,height,note_hash},
     // 资格要另算(成员页已经会算:"你还在见习期,核验照常记录,但暂不计入可信度")。
     // 这里把同一套判定接到单元页上——否则读者会以为见习期成员的"通过"也计入了。
-    const members = await j("/rpc/members?limit=500").catch(() => null);
+    const members = await j("/members?limit=500").catch(() => null);
     const memberById = new Map(((members && members.items) || []).map(m => [String(m.id), m]));
-    const info = await j("/rpc/info?format=json").catch(() => null);
+    const info = await j("/info?format=json").catch(() => null);
     const probationBlocks = Number((info && info.probation_blocks) || 0);
     // 见习期判断与链上一致(node/src/knowledge.rs 的 is_established),判定式在
     // ZXUtil.probationLeft 里,与成员页共用同一份:
@@ -533,13 +539,16 @@ async function showUnit(id) {
         <kv><b>引用</b>${cites}</kv>${stale}
         <kv><b>核验记录</b>${ver}</kv>${vi === 0 ? "<div id='reviseSlot'></div><div id='reviewSlot'></div>" : ""}`;
     }).join("");
+    // 上面几次 await 期间可能又来了一次 showUnit:那时这一次的渲染作废
+    if (seq !== unitSeq) return;
     setView(`<p><a class='link' id='kback'>← knowledge</a></p>
       <h2 style='border:0;padding:0 0 8px'>Unit #${esc(u.id)} · ${esc(LAYER_ZH[u.layer] || u.layer)}</h2>
       <kv><b>author / created</b>account ${esc(u.author)} · height ${esc(u.created_height)}</kv>
       <kv><b>domain</b>${esc(domainName(u.domain))}</kv><kv><b>license</b>${esc(u.license)}</kv>
       <kv><b>状态</b>${lifecycleLabel(u.lifecycle) || "活跃"}</kv>${vers}
       <div id='exploreSlot'></div>`);
-    el("kback").addEventListener("click", () => { history.replaceState(null, "", location.pathname); showTab("knowledge"); });
+    const back = el("kback");
+    if (back) back.addEventListener("click", () => { history.replaceState(null, "", location.pathname); showTab("knowledge"); });
     // latest version expanded; older versions' bodies load too (they are usually the same text)
     el("view").querySelectorAll(".bodyslot").forEach(sl => fillBody(sl, sl.dataset.hash));
     el("view").querySelectorAll("a[data-note]").forEach(a => a.addEventListener("click", async (e) => {
