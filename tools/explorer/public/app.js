@@ -481,16 +481,37 @@ async function showUnit(id) {
   setView("<span class='mut'>loading…</span>");
   try {
     const u = await j("/unit/" + id);
+    // 核验人有没有资格计入可信度:链上的核验记录只有 {verifier,verdict,height,note_hash},
+    // 资格要另算(成员页已经会算:"你还在见习期,核验照常记录,但暂不计入可信度")。
+    // 这里把同一套判定接到单元页上——否则读者会以为见习期成员的"通过"也计入了。
+    const members = await j("/rpc/members?limit=500").catch(() => null);
+    const memberById = new Map(((members && members.items) || []).map(m => [String(m.id), m]));
+    const info = await j("/rpc/info?format=json").catch(() => null);
+    const probationBlocks = Number((info && info.probation_blocks) || 0);
+    // 见习期判断与链上一致(node/src/knowledge.rs 的 is_established):
+    // 创始成员(inviter == 0)无见习期;其余要 joined_height + probation_blocks <= 核验高度。
+    const qualifiedAt = (verifier, height) => {
+      const m = memberById.get(String(verifier));
+      if (!m) return null;                       // 拿不到成员信息:不乱说
+      if (Number(m.inviter) === 0) return true;    // 创始成员
+      if (!probationBlocks) return null;          // 不知道见习期长度:不下结论
+      return Number(m.joined_height) + probationBlocks <= Number(height);
+    };
     const vers = u.versions.slice().reverse().map((v, vi) => {
       const c = v.credibility;
       const cites = v.cites.length ? v.cites.map(x =>
         `<a class='link' data-unit='${esc(x.unit)}'>#${esc(x.unit)} v${esc(x.version)}</a> <span class='mut'>(${esc(CITE_KIND_ZH[x.kind] || x.kind)})</span>`).join("<br>") : "<span class='mut'>—</span>";
       const stale = c.stale_cites.map(s => `<div class='err'>引用已过时:#${esc(s.unit)} 引用 v${esc(s.cited)},当前 v${esc(s.current)}</div>`).join("");
-      const ver = v.verifications.length ? v.verifications.map(r =>
-        `account ${esc(r.verifier)} · ${r.verdict === "pass" ? "通过" : "需修改"} · height ${esc(r.height)}` +
+      const ver = v.verifications.length ? v.verifications.map(r => {
+        const q = qualifiedAt(r.verifier, r.height);
+        const badge = q === null ? "" :
+          q ? " <span class='ok'>计入可信度</span>" :
+              " <span class='mut'>(核验时仍在见习期,不计入可信度)</span>";
+        return `account ${esc(r.verifier)} · ${r.verdict === "pass" ? "通过" : "需修改"} · height ${esc(r.height)}${badge}` +
         (r.note_hash && !/^0+$/.test(r.note_hash)
           ? `<br><span class='mut'>说明:${esc(short(r.note_hash))} <a class='link' data-note='${esc(r.note_hash)}'>看原文</a></span>`
-          : "")).join("<br>") : "<span class='mut'>尚无核验</span>";
+          : "");
+      }).join("<br>") : "<span class='mut'>尚无核验</span>";
       const bodies = v.bodies.map(b => `${esc(b.lang)}: <span class='mono hash'>${esc(short(b.hash))}</span>`).join("<br>");
       return `<h2 style='border:0;padding:12px 0 6px'>v${esc(v.n)}</h2>
         <kv><b>publisher / height</b>account ${esc(v.publisher)} · ${esc(v.published_height)}</kv>

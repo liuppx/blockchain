@@ -2352,6 +2352,11 @@ async fn run_actor(mut actor: Actor, mut rx: mpsc::UnboundedReceiver<Cmd>) {
                     genesis_hash: actor.node.chain.state.genesis_hash,
                     height: actor.node.height(),
                     head: actor.node.head(),
+                    // 见习期长度(区块数)。读的人要判断"某次核验当时核验人有没有
+                    // 资格计入可信度",就需要这个数——链上判定是
+                    // `joined_height + probation_blocks <= 核验高度`
+                    // (node/src/knowledge.rs 的 is_established)。
+                    probation_blocks: actor.node.chain.state.knowledge.probation_blocks,
                 });
             }
             Cmd::QueryBatch { items, reply } => {
@@ -5369,15 +5374,20 @@ struct InfoView {
     genesis_hash: crate::Hash,
     height: u64,
     head: crate::Hash,
+    /// 见习期长度(区块数):新成员在此期间的核验不计入可信度。
+    /// 放在这里是因为读的人(浏览器)要判断"某次核验当时,核验人有没有资格计入",
+    /// 需要这个数才能自己算——链上不替它下结论,只给出参数。
+    probation_blocks: u64,
 }
 
 /// M107: render the handshake aggregate as three grep-friendly lines.
 fn format_info(i: &InfoView) -> String {
     format!(
-        "genesis_hash={}\nheight={}\nhead={}",
+        "genesis_hash={}\nheight={}\nhead={}\nprobation_blocks={}",
         crate::hash::hex(&i.genesis_hash),
         i.height,
         crate::hash::hex(&i.head),
+        i.probation_blocks,
     )
 }
 
@@ -5385,10 +5395,11 @@ fn format_info(i: &InfoView) -> String {
 /// quoted-u64, hashes as quoted hex).
 fn json_info(i: &InfoView) -> String {
     format!(
-        "{{\"genesis_hash\":{},\"height\":{},\"head\":{}}}",
+        "{{\"genesis_hash\":{},\"height\":{},\"head\":{},\"probation_blocks\":{}}}",
         json_str(&crate::hash::hex(&i.genesis_hash)),
         json_u64(i.height),
         json_str(&crate::hash::hex(&i.head)),
+        json_u64(i.probation_blocks),
     )
 }
 
@@ -17723,20 +17734,24 @@ vote_b.validator=5 vote_b.height=9 vote_b.round=2 vote_b.block_hash={b_h} vote_b
     fn info_renders_text_and_json() {
         // M107: the handshake aggregate renders three grep lines and a JSON object; the fields
         // are byte-identical to the individual `/genesis`, `/height`, `/head` renderings.
+        // 见习期长度也在里面:读的人要自己判断"某次核验当时核验人有没有资格计入"。
         let i = InfoView {
             genesis_hash: [0x11u8; 32],
             height: 7,
             head: [0x22u8; 32],
+            probation_blocks: 604800,
         };
         let gh = crate::hash::hex(&[0x11u8; 32]);
         let hd = crate::hash::hex(&[0x22u8; 32]);
         assert_eq!(
             format_info(&i),
-            format!("genesis_hash={gh}\nheight=7\nhead={hd}")
+            format!("genesis_hash={gh}\nheight=7\nhead={hd}\nprobation_blocks=604800")
         );
         assert_eq!(
             json_info(&i),
-            format!("{{\"genesis_hash\":\"{gh}\",\"height\":\"7\",\"head\":\"{hd}\"}}")
+            format!(
+                "{{\"genesis_hash\":\"{gh}\",\"height\":\"7\",\"head\":\"{hd}\",\"probation_blocks\":\"604800\"}}"
+            )
         );
     }
 
