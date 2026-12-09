@@ -15,10 +15,12 @@
 | [采样与温度](base-sampling-temperature.md) | 基础 | 模型生成 · 待核验 |
 | [模型本身不保存对话](base-stateless.md) | 基础 | 模型生成 · 待核验 |
 | [嵌入(embedding)](base-embedding.md) | 基础 | 模型生成 · 待核验 |
+| [向量检索换了第一名](app-vector-search-metric.md) | 应用 | 模型生成 · 待核验 |
 | [工具调用:模型提出请求,应用执行工具](base-tool-calling.md) | 基础 | 模型生成 · 待核验 |
 | [多轮智能体评测](app-agent-evaluation.md) | 应用 | 模型生成 · 待核验 |
 | [为什么聊久了,模型会"忘记"前面说过的话](exp-why-model-forgets.md) | 解释 | 模型生成 · 待核验 |
 | [资料太多放不进上下文:检索增强,还是长上下文](scn-rag-or-long-context.md) | 场景 | 模型生成 · 待核验 |
+| [RAG 答错了，证据丢在哪一步？](app-rag-evidence-diagnosis.md) | 应用 | 模型生成 · 待核验 |
 | [按词元预算管理对话历史](app-conversation-history-budget.md) | 应用 | 模型生成 · 待核验 |
 
 **四层各有一例**,串成一条线:词元 / 上下文窗口 / 不保存对话(基础)→ 为什么会"忘记"(解释)
