@@ -36,7 +36,15 @@
 | 加量 | 加次数、加组数 | 跑得更久、更远 |
 | 加频率 | 每周多练一次 | 每周多跑一次 |
 | 加难度 | 从跪姿俯卧撑过渡到标准俯卧撑 | 从平路过渡到上坡 |
-| 缩短休息 | 组间休息从 2 分钟减到 90 秒 | 间歇跑的休息时间缩短 |
+| ~~缩短休息~~ | (见下注) | (见下注) |
+
+> **"缩短休息"这一行要特别小心,它其实不属于"负荷增加"**:
+> 它提高的是**训练密度**而不是负荷,多数渐进超负荷的表述不把它算作渐进超负荷的一种。
+> 而且 ACSM 2009 的组间休息是**按目标分档**的(原文已核):
+> 力量训练用 1–2 分钟(初学者)/3–5 分钟(中高级者),
+> 增肌用 1–2 分钟,**只有"局部肌耐力训练"才用 <90 秒的短休息**。
+> ⇒ 原来举例的"从 2 分钟减到 90 秒"落在初学者那一档之外,而且把耐力训练的参数
+> 当成了通用做法。已从清单里去掉,读者要压缩训练时间请看「超量恢复」那条。
 
 ### "逐步"是关键
 
@@ -44,7 +52,7 @@
 
 - **一次只调整一个方面**,比如这周只加次数,不同时加重量;
 - **等当前的负荷变得轻松了再加**。一个常被引用的参考:当你连续两次训练都能以良好的动作,
-  比目标次数多完成一到两次时,可以把重量增加约 2%–10%(见证据表,待核验);
+  比目标次数多完成一到两次时,可以把重量增加约 2%–10%(ACSM 2009 立场声明,原文已核,见证据表);
 - 加量之后,如果动作明显变形,说明加多了,应该退回去。
 
 ### 和恢复的关系
@@ -78,7 +86,7 @@
 | 抗阻训练需要渐进增加负荷才能持续提高 | American College of Sports Medicine. *Progression Models in Resistance Training for Healthy Adults*. Medicine & Science in Sports & Exercise, 2009, 41(3):687–708, doi:10.1249/mss.0b013e3181915670 | 专家共识(基于文献综述) |
 | 能比目标次数多完成 1–2 次时,负荷可增加约 2%–10% | 同上。原文(已核,PMID 19204579):"When training at a specific RM load, it is recommended that 2-10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number." **未区分上肢下肢,也没区分初学者与有经验者** | 专家共识 |
 | 训练初期的力量增长相当一部分来自神经适应 | Moritani T. *Muscular Research Report: Electromyographic Analysis of Muscle Strength Gains: Neural and Hypertrophic Effects*. National Strength Coaches Association Journal, 1979, 1(5):32, doi:10.1519/0199-610x(1979)001\<0032:eaoms\>2.3.co;2 | 实验研究(电生理;**该文只有 Moritani 一位作者,未列 deVries**) |
-| 成年人每周至少 2 天进行力量训练 | 世界卫生组织《身体活动和久坐行为指南》,2020 | 系统综述基础上的指南 |
+| 成年人每周至少 2 天进行力量训练(中等及以上强度,涵盖所有主要肌群) | 世界卫生组织《身体活动和久坐行为指南》,2020。原文(已核):"Adults should also do muscle-strengthening activities at moderate or greater intensity that involve all major muscle groups on 2 or more days a week"。指南论文:Bull FC 等, *World Health Organization 2020 guidelines on physical activity and sedentary behaviour*, British Journal of Sports Medicine, 2020, 54(24):1451–1462, doi:10.1136/bjsports-2020-102955, PMID 33239350(强推荐) | 系统综述基础上的指南 |
 
 ## 争议
 
@@ -100,6 +108,11 @@
    对照组做标准 8 周;受伤率 20.8% vs 20.3%,P = .90。**结论成立**;
    但要注意它是"跑步"这个单一场景的单一试验,不能推广成"10% 规则在所有运动里都无效"。)
 4. **"负荷可以从哪些方面增加"的表格**:"缩短休息"算不算渐进超负荷,在训练学上是否有分歧?
+   (已核 ACSM 2009 原文:组间休息**按目标分档**——力量训练 1–2 分钟(初学者)/
+   3–5 分钟(中高级者),增肌 1–2 分钟,**只有局部肌耐力训练用 <90 秒**。
+   ⇒ 那一行已从清单去掉并加了注:它提高的是训练密度不是负荷,且原来的举例
+   (2 分钟减到 90 秒)落在初学者那档之外。**若核验人认为该保留成清单里的一项,
+   请指出依据。**)
 5. **初学者读者能否读懂**:"神经系统学会调动肌肉"这个说法是否需要更通俗的解释?
 6. **是否需要补充**:何时应该"减量"(如连续疲劳、睡眠不足),还是留给"超量恢复"单元?
 
