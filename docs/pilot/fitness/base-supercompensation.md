@@ -67,8 +67,8 @@
 
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
-| 超量恢复模型的提出 | 苏联运动生理学家 Yakovlev 在 20 世纪 50–60 年代的研究常被认为是该模型的来源(**出处待核验**) | 历史出处,待核验 |
-| 同一肌群的抗阻训练两次之间至少间隔 48 小时 | American College of Sports Medicine. *Quantity and Quality of Exercise for Developing and Maintaining Cardiorespiratory, Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults: Guidance for Prescribing Exercise*. Medicine & Science in Sports & Exercise, 2011, 43(7):1334–1359, doi:10.1249/mss.0b013e318213fefb(**注意:这不是抗阻训练专篇,是整体运动处方立场声明;该声明的抗阻训练部分写的是每周 2–3 天、每组 2–4 组、组间休息 2–3 分钟、8–12 次或至疲劳但不过度;**"同一肌群至少间隔 48 小时"这句在该声明里要单独核对**) | 专家共识 |
+| 超量恢复模型的提出 | 苏联运动生物化学家 **Nikolai N. Yakovlev**(约 1949–1959)的研究通常被认为是该模型的来源;他的实验测的是极量运动后**肌糖原**的过冲,并造了 supercompensation 这个词。**这一条查不到可引的 DOI**——相关著作是俄文的(Sports Biochemistry,1967 或 1977 版说法不一),不在 Crossref / PubMed 的收录范围;能核到的只是归属与年代大致对。**核验人请判断**:这种查不到第一手出处的历史归属要不要写进单元,还是改成不点名的表述 | 历史出处(无法定源,待核验) |
+| 同一肌群的抗阻训练两次之间至少间隔 48 小时 | American College of Sports Medicine. *Quantity and Quality of Exercise for Developing and Maintaining Cardiorespiratory, Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults: Guidance for Prescribing Exercise*. Medicine & Science in Sports & Exercise, 2011, 43(7):1334–1359, doi:10.1249/mss.0b013e318213fefb, PMID 21694556。**这不是抗阻训练专篇,是整体运动处方立场声明**;该声明的抗阻训练部分是「每个主要肌群每周训练 2–3 天、每次 2–4 组、8–12 次或至疲劳但不过度」。**「两次抗阻训练之间至少间隔 48 小时」这句在该声明里确实有**(原文:wait at least 48 hours between resistance training sessions),已核。但要注意:那是**两次训练之间的间隔**,不是"同一肌群 48 小时"——原文的主语是同一肌群的训练频率(每周 2–3 天)。另:有 2018 年的试验(30 名男性、每周连续 3 天 vs 隔天 3 天)未发现差异,作者称该结果"反驳了现行的恢复期指南"——**48 小时是经验法则,不是硬性生理常数** | 专家共识 |
 | 延迟性肌肉酸痛不能可靠反映恢复程度 | 出处待补 | 待补 |
 
 ## 争议
@@ -76,12 +76,18 @@
 | 观点 | 支持证据 | 目前共识程度 |
 |---|---|---|
 | 超量恢复模型(单因素):训练后能力先降后升,超过原水平 | 直观、易于理解,长期用于教学 | 作为教学工具被广泛使用,但被认为过于简化 |
-| 体能-疲劳模型(双因素):每次训练同时产生"体能提升"和"疲劳"两种效应,疲劳消退得更快,所以表现随之上升 | Banister 等 1975 年提出的模型(**出处待核验**),在运动科学研究中更常用于描述训练效果 | 在研究领域更常用;对普通锻炼者的实际建议与单因素模型一致 |
+| 体能-疲劳模型(双因素):每次训练同时产生"体能提升"和"疲劳"两种效应,疲劳消退得更快,所以表现随之上升 | Banister 等 1975 年提出的模型——原文:*Impulse response model of athlete performance*, Advances in Exercise and Sports Sciences: Physiology and Training, Vol. 1, pp. 73–102(学术出版社);同期还有一篇期刊版 *A systems model of training for athletic performance*, Australian Journal of Sports Medicine, 1975, 7(3):57–61。**注意:PubMed 查不到这两条**——1975 年的那本是**书章**,不是期刊论文;按作者+年份查 PubMed 会一无所获(作者全名是 E. W. Banister,不是 E. J.)。模型形式:表现 = 体能 − 疲劳,两者都是训练冲量的指数响应(体能时间常数约 42 天、疲劳约 7 天)——这正是单元里说的"疲劳消退得更快,所以表现随之上升"。已核) | 在研究领域更常用;对普通锻炼者的实际建议与单因素模型一致 |
 
 ## 核验要点(给人类审查者)
 
 1. **Yakovlev 作为超量恢复模型的来源**:年代与归属是否准确?
-2. **ACSM 2011 立场声明中"48 小时"的原文表述**:是否明确为"同一肌群至少间隔 48 小时"?
+   (已查:归属与年代**大致对**——苏联运动生物化学家 Nikolai N. Yakovlev,约 1949–1959,实验测极量运动后**肌糖原**的过冲,造了 supercompensation 一词;相关著作是俄文的,**查不到可引的 DOI**。但这引出了更重要的问题:)
+   ⇒ **这种查不到第一手出处的历史归属要不要写进单元?** 还是改成不点名的表述?
+   (同一条里的 Banister 双因素模型则有可引的出处,见争议表那一行。)
+2. **ACSM 2011 立场声明中"48 小时"的原文表述**:已核,该声明确实有 "wait at least 48
+   hours between resistance training sessions" 与 "train each major muscle group two or three
+   days each week"。**但要分清两件事**:原文说的是**两次抗阻训练之间的间隔**,
+   不是"同一肌群之间要隔 48 小时";而且 48 小时是经验法则(有 2018 年的试验未复现它)。
 3. **延迟性肌肉酸痛与恢复关系的说法**:是否有可引用的研究支持?
 4. **"四段"描述的准确性**:肌纤维"细微损伤"是否是疲劳的主要原因之一?表述是否过于简化而产生误导?
 5. **双因素模型的描述**:"疲劳消退得更快"是否准确概括了 Banister 模型?
