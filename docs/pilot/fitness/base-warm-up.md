@@ -4,9 +4,9 @@
 |---|---|
 | 层级 | 基础 |
 | 运动类别 | 通用 |
-| 来源 | 模型生成(GPT-6) |
+| 来源 | 模型生成(gpt-6-2-astra) |
 | 状态 | **待核验** |
-| 版本 | v2 |
+| 版本 | v5 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -44,8 +44,9 @@
 ## 适用人群与禁忌
 
 - 适用：准备进行一般身体活动的健康成年人。
-- 需要先咨询医生的情况：有心血管、代谢或肾脏疾病症状或病史，或运动时出现异常症状的人，参见[运动前自我评估](base-preparticipation-screening.md)。
-- 不适合：不适用。出现疼痛、头晕、胸部不适或异常气短时，应停止活动并按情况寻求医疗帮助。
+- 开始前先看平时是否规律运动、是否有相关症状或已知心血管、代谢或肾脏疾病，以及今天打算练到什么强度。平时少动、无相关症状和已知疾病的成年人，一般可以从轻到中等强度开始，逐步增加。
+- 已知有上述疾病且平时少动的人，开始锻炼前宜先获得医疗指导。已经规律运动、病情稳定且无症状的人，一般可以按既有医疗建议继续中等强度活动，准备增加到高强度时应先咨询医生。
+- 如果出现胸部不适、接近晕厥或异常气短，应暂停运动并就医评估。胸部压迫感持续或伴严重呼吸困难时，应立即呼叫急救。
 - 强度等级：不适用。热身强度应低于随后主要训练的强度，并逐步提高。
 
 ## 引用
@@ -59,8 +60,36 @@
 
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
-| 纳入的 32 项研究中，79% 的表现指标在热身后改善 | Fradkin AJ, Zazryn TR, Smoliga JM. “Effects of Warming-up on Physical Performance: A Systematic Review With Meta-analysis.” *Journal of Strength and Conditioning Research*. 2010;24(1):140–148. [doi:10.1519/JSC.0b013e3181c643a0](https://doi.org/10.1519/JSC.0b013e3181c643a0) | 系统综述与荟萃分析；79% 指研究中的表现指标，不代表 79% 的参与者 |
-| 主动热身的生理机制、方案设计与实际应用；主动活动会带来代谢变化并消耗能量底物 | McGowan CJ, Pyne DB, Thompson KG, Rattray B. “Warm-Up Strategies for Sport and Exercise: Mechanisms and Applications.” *Sports Medicine*. 2015;45(11):1523–1546. [doi:10.1007/s40279-015-0376-x](https://doi.org/10.1007/s40279-015-0376-x) | 叙述性综述 |
+| 运动前的分流考虑当前活动水平、相关症状或已知疾病，以及拟进行的运动强度 | Riebe 等，2015，ACSM 运动前健康筛查建议更新。[PubMed](https://pubmed.ncbi.nlm.nih.gov/26473759/) | 专家共识 |
+| 纳入的 32 项研究中，79% 的表现指标在热身后改善 | Fradkin AJ, Zazryn TR, Smoliga JM. *Effects of Warming-up on Physical Performance: A Systematic Review With Meta-analysis*. Journal of Strength and Conditioning Research, 2010, 24(1):140–148, doi:10.1519/JSC.0b013e3181c643a0, PMID 19996770。原文(已核):"Thirty-two studies, all of high quality (6.5–9 [mean = 7.6] of 10) reported sufficient data… **Warm-up was shown to improve performance in 79% of the criterions examined**"。**要点**:① "79%" 指的是**所考察的表现指标**(criterions)里有多少改善,**不是** 79% 的参与者受益;② 原文的限定是"**adequate** warm-up activities"(充分的热身活动),不是随便动一动;③ 原文自己说"few well-conducted, randomized, controlled trials",并建议需要更多这样的试验 ⇒ 证据强度有上限,别读成"热身已被证明有效" | 系统综述与荟萃分析 |
+| 运动前把静态拉伸作为热身的**唯一**内容,一般应当避免(力量下降约 5.4%) | Simic L, Sarabon N, Markovic G. *Does pre-exercise static stretching inhibit maximal muscular performance? A meta-analytical review*. Scandinavian Journal of Medicine & Science in Sports, 2013, 23(2):131–148, doi:10.1111/j.1600-0838.2012.01444.x, PMID 22316148(104 项研究;原文结论已核,详见下方) | 系统综述与荟萃分析 |
+| 主动热身的生理机制、方案设计与实际应用；主动活动会带来代谢变化并消耗能量底物 | McGowan CJ, Pyne DB, Thompson KG, Rattray B. *Warm-Up Strategies for Sport and Exercise: Mechanisms and Applications*. Sports Medicine, 2015, 45(11):1523–1546, doi:10.1007/s40279-015-0376-x(已核著录:期刊、卷期、页码、作者全部对上)。**注意**:这是**叙述性综述**(narrative review),不是系统综述——所以它给出的是实践框架与机制解释,**不是**效应量。单元若要引具体数字,得另找系统综述 | 叙述性综述 |
+
+> **关于热身时长(核验要点第 3 条)**:查过了,**没有**能给出「普通读者的时长起点」的证据。
+> 现有研究比的是**不同长度的热身方案之间的差别**,不是「多久合适」:
+> Romaratezabala E 等. *Influence of warm-up duration on physical performance and
+> psychological perceptions in handball players*. Research in Sports Medicine, 2018, 26(2):230–243,
+> doi:10.1080/15438627.2018.1431536, PMID 29384020(已核原文):18 名 handball 运动员随机分两组,
+> 34 分钟 vs 17 分钟的热身——**两组的体能测试成绩都没有显著差异**(p > 0.05),
+> 但 34 分钟那组的**主观肌肉负荷更高**(p < 0.01),而主观肌肉负荷更高的人
+> **加速能力下降更多**(r = 0.48–0.49)。
+> ⇒ 这条证据说明的是「**更长的热身不一定更好,还可能更累**」,而**不是**「该热多少分钟」。
+> 所以单元**不给固定时长**是对的(给了就等于把一个 18 人的手球研究说成通用标准);
+> 核验人若要一个起点,应引 ACSM 的运动前热身建议或更一般的运动科学建议,而不是效应量研究。
+> **关于热身与静态拉伸(核验要点第 5 条)**:这一条**有**可引的证据,而且结论明确:
+> Simic L, Sarabon N, Markovic G. *Does pre-exercise static stretching inhibit maximal
+> muscular performance? A meta-analytical review*. Scandinavian Journal of Medicine & Science in
+> Sports, 2013, 23(2):131–148, doi:10.1111/j.1600-0838.2012.01444.x, PMID 22316148。
+> 原文(已核):104 项研究、61 个力量 / 12 个功率 / 57 个爆发表现的数据点。
+> **运动前做静态拉伸**,力量下降 −5.4%(95% CI −6.6%~−4.2%),功率 −1.9%
+>(95% CI −4.0%~0.2%),爆发表现 −2.0%(95% CI −2.8%~−1.3%);
+> 效应与年龄、性别、体能水平无关,但**与拉伸总时长有关**——**单次 ≤45 秒时负效应最小**。
+> 作者的结论原文是:"the usage of SS as the sole activity during warm-up routine
+> **should generally be avoided**"(把静态拉伸作为热身的**唯一**内容,一般应当避免)。
+> ⇒ 单元现在的写法(「是否加入静态拉伸,应结合随后活动的要求、个人活动范围和既往经验安排」)
+> **与这条证据一致**,而且没有过度声称:该综述说的是「把静态拉伸当成热身的唯一内容」不宜,
+> **不是**说「静态拉伸有害」。
+> **建议核验人补上这一条**——它是本单元目前最硬的一条证据,比另两条综述都直接。
 
 ## 争议
 

@@ -21,6 +21,7 @@
 | [为什么聊久了,模型会"忘记"前面说过的话](exp-why-model-forgets.md) | 解释 | 模型生成 · 待核验 |
 | [资料太多放不进上下文:检索增强,还是长上下文](scn-rag-or-long-context.md) | 场景 | 模型生成 · 待核验 |
 | [RAG 答错了，证据丢在哪一步？](app-rag-evidence-diagnosis.md) | 应用 | 模型生成 · 待核验 |
+| [做多少次查询，检索索引才回本？](app-rag-query-break-even.md) | 应用 | 模型生成 · 待核验 |
 | [按词元预算管理对话历史](app-conversation-history-budget.md) | 应用 | 模型生成 · 待核验 |
 
 **四层各有一例**,串成一条线:词元 / 上下文窗口 / 不保存对话(基础)→ 为什么会"忘记"(解释)
