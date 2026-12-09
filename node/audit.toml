@@ -1,0 +1,32 @@
+# cargo-audit 的已复核豁免。
+#
+# 政策:新公布的 advisory 让 CI 失败,处理方式是**升级**或**记录一条经过复核的缓解措施**
+# (见 .github/workflows/ci.yml 的 "audit engine + node (gate)" 步骤的注释),
+# 而不是把门禁改回 continue-on-error。
+
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0620 —— curve25519-dalek 4.x 的 **AVX-512 后端**的标量乘法算术 bug。
+    #
+    # 复核结论:**本项目不可能走到那条代码路径**。
+    #   · 受影响的后端只有 AVX-512 一个;官方说明 serial、fiat、simd(AVX2)**都不受影响**;
+    #   · curve25519-dalek 4.1.3 的后端选择是编译期决定的
+    #     (curve25519-dalek-4.1.3/src/backend/mod.rs):
+    #         #[cfg(curve25519_dalek_backend = "simd")]              → Avx2
+    #         #[cfg(all(curve25519_dalek_backend = "simd", nightly))] → Avx512
+    #         否则                                                          → Serial
+    #   · 本项目 node/Cargo.toml **没有开 `simd` feature**,
+    #     且没有 `target-feature=+avx512` 之类���编译开关,CI 的 RUSTFLAGS 也没有;
+    #     ⇒ curve25519_dalek_backend 既不是 "simd" 也不是 nightly 的 "simd",
+    #       走的是 Serial/fiat,不在受影响范围内。
+    #   · 本项目用 ed25519-dalek 只做 ed25519 签名(共识里的身份与 op 签名),
+    #     不是自己拿 curve25519-dalek 做标量乘法。
+    #
+    # 为什么不升级:修补版要求 curve25519-dalek >= 5.1.0,而那要 ed25519-dalek >= 3,
+    # 后者目前**镜像源(rsproxy)上只有 3.0.0-pre/rc,没有稳定版**。
+    # 升级要连带改 ed25519-dalek 的 API,属于另一次改动,单独做。
+    #
+    # 复核日期:2026-12-09。触发原因:rustls 0.23.48 与 curve25519-dalek 5.1.0
+    # 在那两天前后发布,CI 的 audit 门禁首次看到这条。
+    "RUSTSEC-2026-0620",
+]

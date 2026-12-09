@@ -126,9 +126,13 @@ jobs:
         # tokio 1.54.x). A newly-published advisory will now fail CI — triage it
         # (upgrade, or document a reviewed mitigation) rather than re-adding
         # `continue-on-error`.
+        # node/audit.toml 记着**经过复核的豁免**(目前只有一条:curve25519-dalek 的
+        # AVX-512 后端——那条路径本项目走不到,理由与复核日期写在那个文件里)。
+        # cargo-audit 0.21+ 会自动读 <crate>/audit.toml;旧版不读,所以显式带上
+        # --ignore 参数,两版行为一致。
         run: |
           (cd engine && cargo audit)
-          (cd node && cargo audit)
+          (cd node && cargo audit --ignore RUSTSEC-2026-0620)
 
   fuzz:
     name: cargo-fuzz smoke (codec decoders)
