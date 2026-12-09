@@ -75,9 +75,9 @@
 
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
-| 抗阻训练需要渐进增加负荷才能持续提高 | 美国运动医学会(ACSM)立场声明《健康成年人抗阻训练的进阶模式》,2009 | 专家共识(基于文献综述) |
+| 抗阻训练需要渐进增加负荷才能持续提高 | American College of Sports Medicine. *Progression Models in Resistance Training for Healthy Adults*. Medicine & Science in Sports & Exercise, 2009, 41(3):687–708, doi:10.1249/mss.0b013e3181915670 | 专家共识(基于文献综述) |
 | 能比目标次数多完成 1–2 次时,负荷可增加约 2%–10% | 同上(**具体表述待核验**) | 专家共识 |
-| 训练初期的力量增长相当一部分来自神经适应 | Moritani 与 deVries 1979 年关于神经因素与肌肥大的研究(**出处待核验**) | 待核验 |
+| 训练初期的力量增长相当一部分来自神经适应 | Moritani T. *Muscular Research Report: Electromyographic Analysis of Muscle Strength Gains: Neural and Hypertrophic Effects*. National Strength Coaches Association Journal, 1979, 1(5):32, doi:10.1519/0199-610x(1979)001\<0032:eaoms\>2.3.co;2 | 实验研究(电生理;**该文只有 Moritani 一位作者,未列 deVries**) |
 | 成年人每周至少 2 天进行力量训练 | 世界卫生组织《身体活动和久坐行为指南》,2020 | 系统综述基础上的指南 |
 
 ## 争议

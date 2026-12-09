@@ -68,7 +68,7 @@
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
 | 超量恢复模型的提出 | 苏联运动生理学家 Yakovlev 在 20 世纪 50–60 年代的研究常被认为是该模型的来源(**出处待核验**) | 历史出处,待核验 |
-| 同一肌群的抗阻训练两次之间至少间隔 48 小时 | 美国运动医学会(ACSM)立场声明《健康成年人运动的量与质》,Garber 等,2011(**具体表述待核验**) | 专家共识 |
+| 同一肌群的抗阻训练两次之间至少间隔 48 小时 | American College of Sports Medicine. *Quantity and Quality of Exercise for Developing and Maintaining Cardiorespiratory, Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults: Guidance for Prescribing Exercise*. Medicine & Science in Sports & Exercise, 2011, 43(7):1334–1359, doi:10.1249/mss.0b013e318213fefb(**注意:这不是抗阻训练专篇,是整体运动处方立场声明;该声明的抗阻训练部分写的是每周 2–3 天、每组 2–4 组、组间休息 2–3 分钟、8–12 次或至疲劳但不过度;**"同一肌群至少间隔 48 小时"这句在该声明里要单独核对**) | 专家共识 |
 | 延迟性肌肉酸痛不能可靠反映恢复程度 | 出处待补 | 待补 |
 
 ## 争议

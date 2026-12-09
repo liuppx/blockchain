@@ -98,7 +98,7 @@
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
 | 初学者力量训练每组 8–12 次、1–3 组的建议 | 美国运动医学会立场声明《健康成年人抗阻训练的进阶模式》,2009(**具体数字待核验**) | 专家共识 |
-| 限制膝盖前移会增加髋部和腰部的受力 | Fry、Smith 与 Schilling 2003 年关于深蹲中膝关节位置对髋膝力矩影响的研究(**出处待核验**) | 待核验(单项研究) |
+| 限制膝盖前移会增加髋部和腰部的受力 | Fry AC, Smith RE, Schilling BK. *Effect of Knee Position on Hip and Knee Torques During the Barbell Squat*. Journal of Strength and Conditioning Research, 2003, 17(4):629, doi:10.1519/1533-4287(2003)017\<0629:EOKPOH\>2.0.CO;2 | 待核验(单项研究) |
 | 膝盖内扣与膝关节损伤风险相关 | 待补 | 待补(注意:多为相关性研究,不宜写成因果) |
 | 负重时憋气会使血压短时显著升高 | 待补 | 待补 |
 

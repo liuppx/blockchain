@@ -71,7 +71,7 @@
 
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
-| 身体某一部位的功能受限会影响相邻部位("区域相互依赖") | Wainner 等,2007,关于区域相互依赖的肌肉骨骼检查模型(**出处待核验**) | 待核验 |
+| 身体某一部位的功能受限会影响相邻部位("区域相互依赖") | Wainner RS, Whitman JM, Cleland JA, Flynn TW. *Regional Interdependence: A Musculoskeletal Examination Model Whose Time Has Come*. Journal of Orthopaedic & Sports Physical Therapy, 2007, 37(7):658–660, doi:10.2519/jospt.2007.0110 | 待核验 |
 | 关节交替承担稳定与灵活任务的框架 | 由 Gray Cook 与 Mike Boyle 推广的"逐个关节"思路(**出处待核验**) | 专家经验框架,直接研究证据有限 |
 | 踝关节背屈(脚尖向小腿方向勾)受限会影响深蹲姿势 | 出处待补 | 待补 |
 
