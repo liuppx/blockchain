@@ -75,9 +75,11 @@ PAR-Q+(身体活动准备问卷)是一份公开、免费的自评问卷,用几�
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
 | PAR-Q+ 问卷的内容与使用方式 | PAR-Q+ 官方问卷(最新年度版本)(**问题大意需对照原文核验**) | 公开的筛查工具 |
-| 筛查依据:当前运动习惯、已知心血管 / 代谢 / 肾脏疾病、相关症状、计划的运动强度 | Riebe D, Franklin BA, Thompson PD, Garber MB, Whitfield EH, et al. *Updating ACSM's Recommendations for Exercise Preparticipation Health Screening*. Medicine & Science in Sports & Exercise, 2015, 47(11):2473–2479, doi:10.1249/mss.0000000000000664 | 专家共识 |
-| 运动中应停止并就医的警示症状 | ACSM 运动中的警示症状清单(胸痛/压迫感、与强度不相称的严重气短、头晕或接近晕倒、心跳明显不规则);**具体出处待补** | 待补 |
+| 筛查依据:当前运动习惯、已知心血管 / 代谢 / 肾脏疾病、相关症状、计划的运动强度 | Riebe D, Franklin BA, Thompson PD, Garber CE, Whitfield GP, Magal M, Pescatello LS. *Updating ACSM's Recommendations for Exercise Preparticipation Health Screening*. Medicine & Science in Sports & Exercise, 2015, 47(11):2473–2479, doi:10.1249/mss.0000000000000664, PMID 26473759 | 专家共识 |
+| 运动中应立即停止并休息的警示症状(头晕或头轻、胸痛、心跳或脉搏不规则、气短、恶心);症状很重或停止后不缓解要及时就医 | 美国国立心肺血液研究所(NHLBI)的患者教育材料《Physical Activity and Your Heart》,经美国国家医学图书馆 MedlinePlus 医学百科改写为 *Being active when you have heart disease*。原文(已核):"If exercise puts too much strain on your heart, you may have pain and other symptoms, such as: Dizziness or lightheadedness / Chest pain / Irregular heartbeat or pulse / Shortness of breath / Nausea",并写明 "It is important that you pay attention to these warning signs. **Stop what you are doing. Rest.**" | 政府机构(NHLBI)患者教育材料,经 MedlinePlus 医学百科改写 |
 | 没有禁忌的慢病人群与残疾人群:进行身体活动是安全的,**益处通常大于风险**;一般成人:每周 150–300 分钟中等强度(或 75–150 分钟高强度)有氧活动 + 每周 ≥2 天肌肉强化,并指出**有些身体活动总比没有好** | 世界卫生组织《身体活动和久坐行为指南》,2020 | 系统综述基础上的指南(强推荐,中等确定性证据) |
+
+> **关于正文里那两处措辞**:单元正文写的"与运动强度不相称的严重气短"、"心跳明显不规则或异常加快",比上面的来源更具体——这两条在 NHLBI / ACSM 的"何时停下运动"指引里都有,但**单元没给出处**。核验人请判断:是另找出处(如 ACSM《运动测试与运动处方指南》相应章节),还是把措辞改成与来源一致。
 
 ## 核验要点(给人类审查者)
 
