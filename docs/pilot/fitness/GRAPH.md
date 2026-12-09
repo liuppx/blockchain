@@ -38,7 +38,7 @@ graph BT
 | [关节的稳定与灵活](base-joint-stability-mobility.md) | 基础 | 模型生成(Claude Opus 5.5) | v1 | 0 | 0.1 | **0.1** | —(取决于自身) |
 | [运动前自我评估](base-preparticipation-screening.md) | 基础 | 模型生成(Claude Opus 5.5) | v2 | 0 | 0.1 | **0.1** | —(取决于自身) |
 | [渐进超负荷](base-progressive-overload.md) | 基础 | 模型生成(Claude Opus 5.5) | v3 | 0 | 0.1 | **0.1** | —(取决于自身) |
-| [超量恢复](base-supercompensation.md) | 基础 | 模型生成(Claude Opus 5.5) | v1 | 0 | 0.1 | **0.1** | —(取决于自身) |
+| [超量恢复](base-supercompensation.md) | 基础 | 模型生成(Claude Opus 5.5) | v2 | 0 | 0.1 | **0.1** | —(取决于自身) |
 | [热身](base-warm-up.md) | 基础 | 模型生成(GPT-6) | v2 | 0 | 0.1 | **0.1** | —(取决于自身) |
 | [深蹲](app-squat.md) | 应用 | 模型生成(Claude Opus 5.5) | v2 | 0 | 0.1 | **0.1** | —(取决于自身) |
 
@@ -59,5 +59,6 @@ graph BT
 ## 完整性检查
 
 - ⚠️ 依据的引用版本落后:`app-squat.md` 依据 `base-progressive-overload.md` 的 v2,当前为 v3,请确认是否跟进
+- ⚠️ 依据的引用版本落后:`app-squat.md` 依据 `base-supercompensation.md` 的 v1,当前为 v2,请确认是否跟进
 - ⚠️ 依据的引用版本落后:`app-squat.md` 依据 `base-preparticipation-screening.md` 的 v1,当前为 v2,请确认是否跟进
-- ℹ️ 有 4 处「参见」指向了旧版本。「参见」不传递可信度,不卡任何指标,所以不必跟进;而且引用图里存在互相引用的单元对,跟进一个就轮到另一个,追不平(链上的 stale_cites 同样只统计「依据」)。
+- ℹ️ 有 5 处「参见」指向了旧版本。「参见」不传递可信度,不卡任何指标,所以不必跟进;而且引用图里存在互相引用的单元对,跟进一个就轮到另一个,追不平(链上的 stale_cites 同样只统计「依据」)。
