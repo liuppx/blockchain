@@ -840,7 +840,7 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("publish", help="发布一个目录下的单元(按依据的拓扑序)")
     p.add_argument("dir", help="单元目录")
-    p.add_argument("--domain", type=int, required=True, help="领域编号(1 大模型,2 健身,3 教育)")
+    p.add_argument("--domain", type=int, required=True, help="领域编号(1 大模型,2 健身,3 教育,4 物理,5 生物,6 数学)")
     p.set_defaults(func=cmd_publish)
 
     p = sub.add_parser("create", help="创建一个单元并引用现有链上版本")

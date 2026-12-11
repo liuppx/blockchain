@@ -55,6 +55,51 @@
         "en": "For learners and teachers: explainable learning principles, teaching methods, and curriculum design."
       },
       "drafts": "education"
+    },
+    {
+      "id": "https://blockchain.yeying.pub/id/domain/4",
+      "type": "Concept",
+      "notation": "4",
+      "inScheme": "https://blockchain.yeying.pub/id/domain",
+      "prefLabel": {
+        "zh": "物理",
+        "en": "Physics"
+      },
+      "definition": {
+        "zh": "物质与运动:力、力矩、功与能量、能量储存与调用。基础学科层。",
+        "en": "Matter and motion: force, torque, work and energy, and how the body stores and spends energy. Base-science layer."
+      },
+      "drafts": "physics"
+    },
+    {
+      "id": "https://blockchain.yeying.pub/id/domain/5",
+      "type": "Concept",
+      "notation": "5",
+      "inScheme": "https://blockchain.yeying.pub/id/domain",
+      "prefLabel": {
+        "zh": "生物",
+        "en": "Biology"
+      },
+      "definition": {
+        "zh": "生命与生命体:肌肉如何产生力、能量如何储存与调用、训练如何引起适应。基础学科层。",
+        "en": "Life and living things: how muscles produce force, how energy is stored and spent, how training causes adaptation. Base-science layer."
+      },
+      "drafts": "biology"
+    },
+    {
+      "id": "https://blockchain.yeying.pub/id/domain/6",
+      "type": "Concept",
+      "notation": "6",
+      "inScheme": "https://blockchain.yeying.pub/id/domain",
+      "prefLabel": {
+        "zh": "数学",
+        "en": "Mathematics"
+      },
+      "definition": {
+        "zh": "量、关系与证明:比与比例、函数、集合与推理。基础学科层的最底。",
+        "en": "Quantity, relation and proof: ratios, functions, sets and inference. The bottom of the base-science layer."
+      },
+      "drafts": "math"
     }
   ]
 }
