@@ -54,7 +54,14 @@ cfg_data_dir() {
   d="$(sed -n 's/^data_dir[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$cfg" 2>/dev/null | head -1)"
   [[ -n "$d" ]] || return 1
   if [[ "$d" != /* ]]; then d="$(dirname "$cfg")/$d"; fi
-  readlink -f "$d" 2>/dev/null || printf '%s' "$d"
+  # 解析成真实路径,这样"经软链接启动的进程"与"从真实路径执行的脚本"得到同一个字符串。
+  # `readlink -f` 对**还不存在**的末段只解析到它的父目录,所以这里分两步:
+  # 先把父目录解析成真实路径,再把末段接回去。两边得到同一个字符串。
+  local base leaf
+  base="$(dirname "$d")"; leaf="$(basename "$d")"
+  local rb
+  rb="$(readlink -f "$base" 2>/dev/null)" || rb=""
+  if [[ -n "$rb" ]]; then printf '%s/%s' "$rb" "$leaf"; else printf '%s' "$d"; fi
 }
 
 # 进程的 --config 参数(解析为真实路径);不是 `node run --config X` 的进程返回失败
