@@ -218,3 +218,18 @@ test("/gaps 按领域筛选不再抛错(以前对 const 重新赋值)", () => {
   assert.ok(index.gaps({ domain: "1" }).every((g) => g.domain === "1"));
   assert.ok(index.gaps().length >= index.gaps({ domain: "1" }).length);
 });
+
+// ---- 检索结果也要显示"卡在谁身上" --------------------------------------------
+//
+// 白皮书说可信度是算出来的:一条知识有多可靠,等于它自身有多少位合格核验人认可,
+// 并且它所依据的每一条地基同样可靠。检索命中的单元如果只显示一个有效可信度的
+// 数字,读者不知道**为什么**是这个数,也不知道它还能不能被用。
+// 链上的 `credibility.bottleneck` 指出卡住它的那条依据(数据本来就在链上),
+// 检索结果的表里以前没有这一列。
+test("检索结果表里显示卡住它的依据(不只是有效可信度那个数字)", () => {
+  const app = readFileSync(join(here, "../public/app.js"), "utf8");
+  // 检索结果的表头里有这一列
+  assert.match(app, /<th>卡在谁身上<\/th>/);
+  // 而且真的读了 credibility.bottleneck(不是写死一个占位)
+  assert.match(app, /c\.bottleneck/);
+});

@@ -465,13 +465,20 @@ async function runSearch() {
     if (!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     if (!d.items.length) { out.innerHTML = "<p class='mut'>没有匹配的单元。</p>"; return; }
-    out.innerHTML = `<p class='mut'>${d.total} 条结果</p><table><tr><th>单元</th><th>标题</th><th>层级</th><th>领域</th><th>命中</th><th>有效可信度</th></tr>` +
-      d.items.map((i) => `<tr>
+    out.innerHTML = `<p class='mut'>${d.total} 条结果</p><table><tr><th>单元</th><th>标题</th><th>层级</th><th>领域</th><th>命中</th><th>有效可信度</th><th>卡在谁身上</th></tr>` +
+      d.items.map((i) => {
+        // 「卡在谁身上」= 决定有效可信度的那条依据。白皮书说可信度是算出来的,
+        // 检索命中的单元如果没显示它被谁卡住,读者只看到一个数字,不知道能不能用。
+        const c = i.credibility || {};
+        const b = c.bottleneck;
+        const neck = b ? `<a class='link' data-unit='${esc(b.unit)}'>#${esc(b.unit)} v${esc(b.version)}</a>` : "<span class='mut'>—</span>";
+        return `<tr>
         <td><a class='link' data-unit='${esc(i.id)}'>#${esc(i.id)}</a></td>
         <td><a class='link' data-unit='${esc(i.id)}'>${esc(i.title || "(正文未上传)")}</a></td>
         <td>${esc(LAYER_ZH[i.layer] || i.layer)}</td><td>${esc(domainName(i.domain))}</td>
         <td class='mut'>${esc(i.excerpt.slice(0, 160))}</td>
-        <td>${credBar(i.credibility ? i.credibility.effective_bps : 0)}</td></tr>`).join("") + "</table>";
+        <td>${credBar(c.effective_bps || 0)}</td><td>${neck}</td></tr>`;
+      }).join("") + "</table>";
     out.querySelectorAll("a[data-unit]").forEach((a) => a.addEventListener("click", () => showUnit(a.dataset.unit)));
   } catch (e) {
     out.innerHTML = `<span class='err'>搜索失败:${esc(e.message)}</span>`;
