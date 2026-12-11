@@ -122,7 +122,29 @@ echo "  当前:$CUR"
 
 "${SSH[@]}" "set -e
   bash '$TGT/scripts/upgrade.sh' prepare '$CUR' '$TGT'
-  bash '$CUR/scripts/starter.sh' stop
+  # **用新版本的 starter.sh 停**,不是当前版本的。
+  # 2026-11-14 那次事故(设计文档 §「差点双签的事故」第 3 条):旧版本的 stop 按**命令行
+  # 路径字符串**认自己的进程,而节点是经软链接 /opt/deploy/zhixing-testnet/... 启动的,
+  # 从真实路径执行时认不出 → 报「未运行」并**返回成功** → 新版本随即启动,同一数据目录
+  # 出现两份进程(约 20 秒的双签窗口)。
+  # 修复后的 starter.sh 按**数据目录**识别进程(扫描 /proc 里所有 node run --config X,
+  # 读它的 data_dir 解析成真实路径),不依赖路径字符串;再加上节点程序自己持有的
+  # <data_dir>/.node.lock 内核级独占锁,同一数据目录的第二份进程根本起不来。
+  # 所以这里**必须用新版本的 stop**:当前版本的 stop 仍有那个缺陷。
+  #
+  # ZHIXING_CONFIG_DIR 指向**当前版本**的 config:此时 \$TGT/config 还不存在
+  # (要等 copy-config 才创建),而两个版本的节点配置里 data_dir 是同一个
+  # (/data/zhixing-testnet,链数据不随版本目录移动),所以按当前版本的配置找进程是对的。
+  ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
+  # 停完再确认一次:**确认不了就不往下走**。start_node 自己也会按数据目录拒绝启动
+  # (还有节点程序自己的 .node.lock 内核锁兜底),但这里先把话说清楚:
+  # 万一 stop 没能停掉,绝不能继续起新版本(那正是 2026-11-14 那次双签事故的形状)。
+  # starter.sh status 的退出码:**0 = 全部还在跑,1 = 至少有一个停了**(跑着就是问题)。
+  if ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' status; then
+    echo '!! 旧版本节点还在运行,拒绝启动新版本(继续下去会有两份进程)' >&2
+    exit 1
+  fi
+  echo '  旧版本节点已确认退出'
   bash '$TGT/scripts/upgrade.sh' copy-config '$CUR' '$TGT'
   bash '$TGT/scripts/upgrade.sh' post-copy '$CUR' '$TGT'
   bash '$TGT/scripts/starter.sh' start"
@@ -140,6 +162,8 @@ if ! "${SSH[@]}" "bash '$TGT/scripts/health-check.sh' --level all --retries 200 
   echo "!!   ssh -p 10022 $HOST 'bash $TGT/scripts/health-check.sh --level all && bash $TGT/scripts/upgrade.sh finalize $CUR $TGT && ln -sfn $(basename "$TGT") $DEPLOY_ROOT/zhixing-testnet'" >&2
   echo "!! 若新版本有问题:回退到旧版本:" >&2
   echo "!!   ssh -p 10022 $HOST 'bash $TGT/scripts/starter.sh stop && bash $CUR/scripts/upgrade.sh copy-config $TGT $CUR && bash $CUR/scripts/starter.sh start'" >&2
+  echo "!!   (停用 \$TGT 的 starter.sh:它按数据目录认进程,能真正停掉;copy-config \$TGT \$CUR" >&2
+  echo "!!    把配置搬回 \$CUR 并改写路径,最后由 \$CUR 的 starter.sh 起旧版本。)" >&2
   exit 1
 fi
 

@@ -66,7 +66,9 @@ deploy/deploy-nodes.sh --check      # 只看远端状态
 CUR=/opt/deploy/zhixing-testnet-service-v<旧>; TGT=/opt/deploy/zhixing-testnet-service-v<新>
 cd /opt/package && sha256sum -c <包>.sha256sum && tar -xzf <包> -C /opt/deploy/
 bash $TGT/scripts/upgrade.sh prepare $CUR $TGT
-bash $CUR/scripts/starter.sh stop                         # 必须返回 0(确认已退出)
+# **用 $TGT 的 starter.sh 停**,不是 $CUR 的。原因见下面「停旧版本要用新脚本」一节。
+ZHIXING_CONFIG_DIR=$CUR/config bash $TGT/scripts/starter.sh stop   # 必须返回 0(确认已退出)
+ZHIXING_CONFIG_DIR=$CUR/config bash $TGT/scripts/starter.sh status  # 必须返回 1(确认全停了);返回 0 就是还在跑,停手
 bash $TGT/scripts/upgrade.sh copy-config $CUR $TGT        # 迁移 config/,改写节点配置里的版本目录路径
 bash $TGT/scripts/upgrade.sh post-copy $CUR $TGT
 bash $TGT/scripts/starter.sh start
@@ -77,6 +79,28 @@ bash /opt/deploy/zhixing-testnet/scripts/test.sh --suite smoke
 ```
 
 回退:同样的步骤反过来(停新版本 → `copy-config $TGT $CUR` → 启旧版本 → 切回软链接)。
+
+### 停旧版本要用**新**脚本
+
+停旧版本时用 `bash $TGT/scripts/starter.sh stop`,**不要**用 `bash $CUR/scripts/starter.sh stop`。
+
+**为什么**:2026-11-14 出过一次"差点双签"的事故
+(`docs/design/spec-node-migration-v0.1.md` §「差点双签的事故」第 3 条)。当时旧版本的
+`stop` 按**命令行路径字符串**认自己的进程,而节点是经软链接
+`/opt/deploy/zhixing-testnet/...` 启动的,从真实路径执行时认不出 → 报「未运行」并
+**返回成功** → 新版本随即启动,同一数据目录、同一验证人密钥出现两份进程(约 20 秒)。
+
+现在的 `starter.sh` 按**数据目录**识别进程(扫 `/proc` 里所有 `node run --config X`,
+读它的 `data_dir` 解析成真实路径),不依赖路径字符串;再加上节点程序自己持有的
+`<data_dir>/.node.lock` 内核级独占锁,同一数据目录的第二份进程**根本起不来**。
+**所以停旧版本必须用新脚本**——旧脚本仍有那个缺陷。
+
+两个配套的细节:
+- `ZHIXING_CONFIG_DIR=$CUR/config`:此时 `$TGT/config` 还不存在(要等 `copy-config`
+  才创建),而两个版本的节点配置里 `data_dir` 是同一个
+  (`/data/zhixing-testnet`,链数据不随版本目录移动),所以按当前版本的配置找进程是对的。
+- 停完再 `status` 一次:**返回 0 = 全部还在跑**(那是问题),返回 1 = 至少有一个停了。
+  还在跑就**不要**起新版本。
 
 ## 旧机:浏览器与 nginx
 
