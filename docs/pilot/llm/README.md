@@ -16,6 +16,8 @@
 | [模型本身不保存对话](base-stateless.md) | 基础 | 模型生成 · 待核验 |
 | [嵌入(embedding)](base-embedding.md) | 基础 | 模型生成 · 待核验 |
 | [向量检索换了第一名](app-vector-search-metric.md) | 应用 | 模型生成 · 待核验 |
+| [结构化输出约束形式，不替你核实含义](base-constrained-output.md) | 基础 | 模型生成 · 待核验 |
+| [结构化输出返回后，按三层边界校验](app-validate-structured-output.md) | 应用 | 模型生成 · 待核验 |
 | [工具调用:模型提出请求,应用执行工具](base-tool-calling.md) | 基础 | 模型生成 · 待核验 |
 | [多轮智能体评测](app-agent-evaluation.md) | 应用 | 模型生成 · 待核验 |
 | [为什么聊久了,模型会"忘记"前面说过的话](exp-why-model-forgets.md) | 解释 | 模型生成 · 待核验 |
