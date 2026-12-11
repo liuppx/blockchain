@@ -701,3 +701,75 @@ class TopoOrderTests(unittest.TestCase):
         units = {"new.md": U([kgraph.Cite("gone.md", "取代", "v1")])}
         with self.assertRaises(SystemExit):
             zx.topo_order(units)
+
+
+class PublishCiteKindTests(unittest.TestCase):
+    """`zx publish`:目录导入这条路上,「取代」必须原样发成 supersedes。
+
+    这条路以前写的是 `kind = "basis" if c.kind == "依据" else "see-also"`,
+    所以「取代」被静默降级成「参见」——取代关系与生命周期全错,而**链上不报错**,
+    事后也看不出来。链上本来就有 CiteKind::Supersedes,`zx create` 也一直接受它,
+    只有目录导入这条路漏了。
+    """
+
+    def _run(self, cites):
+        """跑一次 publish,返回每个单元实际签出去的 --cite 参数。"""
+        captured = []
+
+        def fake_sign(bin_path, keyfile, actor, nonce, argv):
+            captured.append(list(argv))
+            return b"\x00"
+
+        with tempfile.TemporaryDirectory() as d:
+            write_unit(d, "old", "基础", "人工撰写")
+            write_unit(d, "new", "基础", "人工撰写", cites=cites)
+            # 单元 id 按发布顺序分配:old 先(new 依据 old 或取代 old,拓扑序把 old 放前面)
+            state = {"total": 0}
+
+            def fake_rpc_get(rpc, path):
+                if path == "/units?limit=1":
+                    return {"total": str(state["total"])}
+                if path.startswith("/unit/"):
+                    n = int(path.split("/")[-1])
+                    return {"id": str(n), "versions": [{"n": "1", "publisher": "2"}]}
+                return None
+
+            def fake_submit(rpc, signed):
+                state["total"] += 1
+
+            with mock.patch.object(zx, "rpc_get", fake_rpc_get), \
+                 mock.patch.object(zx, "account_nonce", lambda rpc, actor: 39), \
+                 mock.patch.object(zx, "upload_body", lambda bodies, data, tok: None), \
+                 mock.patch.object(zx, "token", lambda: "t"), \
+                 mock.patch.object(zx, "sign", fake_sign), \
+                 mock.patch.object(zx, "submit_knowledge", fake_submit), \
+                 mock.patch.object(zx, "confirm", lambda what, assume_yes=False: True), \
+                 mock.patch.object(zx.NonceTracker, "wait_in_block", lambda self, timeout=90.0: True):
+                args = mock.Mock(rpc="http://x", dir=d, domain=1, account="2", yes=True,
+                                 key="k", bin="b", bodies="http://b")
+                zx.cmd_publish(args)
+        return captured
+
+    def _cites_of(self, argv):
+        """argv 是**一次**签名的参数列表;--cite 的值是紧跟其后的那个。"""
+        return [argv[i + 1] for i, v in enumerate(argv) if v == "--cite"]
+
+    def _all_cites(self, captured):
+        out = []
+        for argv in captured:
+            out += self._cites_of(argv)
+        return out
+
+    def test_supersedes_is_published_as_supersedes(self):
+        cites = self._all_cites(self._run("old|取代"))
+        # 新单元引用 old 的那一条,类型必须是 supersedes
+        self.assertTrue(any(c.endswith(":supersedes") for c in cites),
+                        "「取代」被降级了:实际发出的是 " + str(cites))
+
+    def test_basis_is_published_as_basis(self):
+        cites = self._all_cites(self._run("old|依据"))
+        self.assertTrue(any(c.endswith(":basis") for c in cites), str(cites))
+
+    def test_see_also_is_published_as_see_also(self):
+        cites = self._all_cites(self._run("old|参见"))
+        self.assertTrue(any(c.endswith(":see-also") for c in cites), str(cites))
