@@ -23,7 +23,8 @@
       "definition": {
         "zh": "面向想真正理解 AI 的开发者:大模型的原理、能力边界与应用开发方法。",
         "en": "For developers who want to understand AI: how large language models work, where they fail, and how to build with them."
-      }
+      },
+      "drafts": "llm"
     },
     {
       "id": "https://blockchain.yeying.pub/id/domain/2",
@@ -37,7 +38,8 @@
       "definition": {
         "zh": "面向久坐、时间少的现代成年人:可解释的运动原理与具体做法。",
         "en": "For sedentary, time-poor adults: explainable exercise principles and how to apply them."
-      }
+      },
+      "drafts": "fitness"
     },
     {
       "id": "https://blockchain.yeying.pub/id/domain/3",
@@ -51,7 +53,8 @@
       "definition": {
         "zh": "面向学习者与教师:可解释的学习原理、教学方法与课程设计。",
         "en": "For learners and teachers: explainable learning principles, teaching methods, and curriculum design."
-      }
+      },
+      "drafts": "education"
     }
   ]
 }

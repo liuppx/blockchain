@@ -106,9 +106,15 @@ mint_key() { # $1 = keystore path  → echoes pubkey hex
 MEMBER_ROWS=""
 if [ -n "$MEMBERS" ]; then
   [ -f "$MEMBERS" ] || { echo "member list not found: $MEMBERS" >&2; exit 1; }
-  MEMBER_ROWS="$(python3 -I - "$MEMBERS" <<'PYEOF'
-import re, sys, tomllib
+  MEMBER_ROWS="$(python3 -I - "$MEMBERS" "$ROOT/tools/explorer/public/ns/v1/domains.jsonld" <<'PYEOF'
+import json, re, sys, tomllib
 data = tomllib.load(open(sys.argv[1], "rb"))
+# focus 的取值 = 词表里各领域的草稿目录名。加领域不用改这里:词表加一个概念就行。
+with open(sys.argv[2], encoding="utf-8") as f:
+    scheme = json.load(f)
+FOCUS = {c["drafts"] for c in scheme.get("concepts", []) if c.get("drafts")}
+if not FOCUS:
+    FOCUS = {"llm", "fitness", "education"}
 ms = data.get("members", [])
 if not ms:
     sys.exit("member list has no [[members]] entries")
@@ -118,7 +124,7 @@ for i, m in enumerate(ms, 1):
     if not name:
         sys.exit(f"member #{i}: name is required")
     # focus 可以是单个方向,也可以是列表(一个人可以负责多个领域)。
-    # 领域编号:1 大模型应用开发,2 运动健身,3 教育。名字只在词表里定义。
+    # focus 的取值来自词表(各领域的 drafts 目录名),加领域不用改这里。
     focus = m.get("focus", "")
     if isinstance(focus, str):
         focus = [f.strip() for f in focus.split(",") if f.strip()]
@@ -129,8 +135,8 @@ for i, m in enumerate(ms, 1):
     if not focus:
         sys.exit(f"member #{i} ({name}): focus is required")
     for f in focus:
-        if f not in ("llm", "fitness", "education"):
-            sys.exit(f"member #{i} ({name}): focus must be llm / fitness / education, got {f!r}")
+        if f not in FOCUS:
+            sys.exit(f"member #{i} ({name}): focus must be one of {sorted(FOCUS)}, got {f!r}")
     focus = ",".join(focus)
     if not re.fullmatch(r"[0-9a-f]{64}", pk):
         sys.exit(f"member #{i} ({name}): pubkey must be 64 hex chars (the line `pubkey ...` printed by keygen)")

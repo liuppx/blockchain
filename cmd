@@ -40,6 +40,25 @@ except Exception:
 PYEOF
 }
 
+# 草稿目录 → 领域编号,同样读词表(每个领域的 drafts 字段)。
+# 与 domain_ids 分开:这个是"哪个领域的草稿在哪个目录",那是本地约定。
+domain_drafts() {
+  python3 - "$ROOT/tools/explorer/public/ns/v1/domains.jsonld" <<'PYEOF' 2>/dev/null || echo "llm:1 fitness:2"
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        scheme = json.load(f)
+    out = []
+    for c in scheme.get("concepts", []):
+        d, n = c.get("drafts"), c.get("notation")
+        if d and n is not None:
+            out.append(f"{d}:{n}")
+    print(" ".join(out) if out else "llm:1 fitness:2")
+except Exception:
+    print("llm:1 fitness:2")
+PYEOF
+}
+
 gen() {
   mkdir -p "$D/keys" "$D/data"; chmod 700 "$D"
   echo "generating single-node genesis + config in .localnet/ …"
@@ -220,12 +239,13 @@ gov() { curl -s --max-time 2 "http://127.0.0.1:$RPC_PORT/proposals" || true; ech
 #   ./cmd knowledge          # 导入全部领域
 #   ./cmd knowledge fitness  # 只导入运动健身(领域 2)
 #
-# 领域编号:1 = 大模型应用开发,2 = 运动健身,3 = 教育。名称只在词表里定义。
+# 领域编号与草稿目录名都读词表(tools/explorer/public/ns/v1/domains.jsonld):
+# 加领域不用改这里,词表里加一个概念就行。
 knowledge() {
   running "$D/node.pid" || { echo "node not running (./cmd up)"; exit 1; }
   local only="${1:-}"
   local one
-  for one in "llm:1" "fitness:2" "education:3"; do
+  for one in $(domain_drafts); do
     local dir="${one%%:*}" dom="${one##*:}"
     if [ -n "$only" ] && [ "$only" != "$dir" ]; then continue; fi
     [ -d "$ROOT/docs/pilot/$dir" ] || continue

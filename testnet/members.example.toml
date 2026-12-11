@@ -6,7 +6,9 @@
 #     testnet/gen.sh --members testnet/members.toml --force
 #
 # - name   称呼,只用于我们自己的记录,不会写上链
-# - focus  方向:fitness(运动健身)或 llm(大模型应用开发),用于安排核验分工
+# - focus  方向,用于安排核验分工。取值是词表(tools/explorer/public/ns/v1/domains.jsonld)
+#         里各领域的草稿目录名:llm(大模型应用开发)、fitness(运动健身)、education(教育)。
+#         一个人可以负责多个方向,写成 "fitness,education"。
 # - pubkey 成员发来的 64 位十六进制公钥
 #
 # 账户编号按本文件中的顺序依次分配为 1、2、3……
