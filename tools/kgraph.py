@@ -278,7 +278,7 @@ def report(units: dict[str, Unit], issues: dict) -> str:
         "",
         "## 图",
         "",
-        "实线为\"依据\"(传递可信度),虚线为\"参见\"。节点内为有效可信度。",
+        "实线为\"依据\"(传递可信度),虚线为\"参见\",粗线为\"取代\"(新旧并存、挑战关系)。节点内为有效可信度。",
         "",
         "```mermaid",
         "graph BT",
@@ -292,7 +292,10 @@ def report(units: dict[str, Unit], issues: dict) -> str:
     for u in us:
         for c in u.cites:
             if c.target in ids:
-                arrow = "-->" if c.kind == "依据" else "-.->"
+                # 三种引用三种线:依据(实线,传递可信度)、参见(虚线,不传递)、
+                # 取代(粗线,新旧并存、挑战关系)。以前「取代」与「参见」画成同一种线,
+                # 看图的人分不出谁挑战谁。
+                arrow = {"依据": "-->", "参见": "-.->", "取代": "==>"}[c.kind]
                 out.append(f"    {ids[u.file]} {arrow} {ids[c.target]}")
     out += ["```", "", "## 单元一览", ""]
     out += ["| 单元 | 层级 | 来源 | 当前版本 | 核验通过人数 | 自身可信度 | 有效可信度 | 被谁卡住 |",
