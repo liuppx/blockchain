@@ -520,3 +520,184 @@ class ReviseKeepsCitesTests(unittest.TestCase):
         want = hashlib.sha256("新正文".encode("utf-8")).hexdigest()
         self.assertEqual(argv[argv.index("--body") + 1], f"zh:{want}")
         self.assertEqual(argv[argv.index("--source") + 1], "model:claude-opus-5-5")
+
+
+class FollowTests(unittest.TestCase):
+    """`zx follow --unit`:只跟进**依据**。
+
+    为什么这条规矩要紧:跟进要**发新版本**,而链上的核验记录是**版本级**的
+    (v1 的核验不带到 v2,见 node/src/knowledge.rs 的测试 "v1 verifications do not
+    carry to v2")。所以跟进一条「参见」会**清空**这个单元已有的核验——
+    为了一个不传递可信度的引用,把已确立单元的通过数归零,纯粹是损失。
+
+    实测:线上有 18 个单元处在「参见指向旧版本」的状态,`zx follow --unit` 若不
+    分类型,会把它们全部发一遍新版本。
+    """
+
+    def _unit(self, cites=None):
+        # 默认:一条过时的「依据」(#9 现在是 v3)、一条过时的「参见」(#7 现在是 v2)
+        if cites is None:
+            cites = [
+                {"unit": "9", "version": "1", "kind": "basis"},
+                {"unit": "7", "version": "1", "kind": "see-also"},
+            ]
+        return {
+            "id": "15",
+            "author": "2",
+            "versions": [{
+                "n": "2",
+                "publisher": "2",
+                "source": "model:claude-opus-5-5",
+                "bodies": [{"lang": "zh", "hash": "8e835142fd63d63f8095dff74ca85cf8ddb2a77d691b303aef3550b7b5980217"}],
+                "cites": cites,
+            }],
+        }
+
+    def _targets(self, cites=None):
+        # #9 有 3 个版本、#7 有 2 个版本:两条引用都过时,但只有依据要跟
+        return {
+            "/unit/15": self._unit(cites),
+            "/unit/9": {"id": "9", "versions": [{"n": "1"}, {"n": "2"}, {"n": "3"}]},
+            "/unit/7": {"id": "7", "versions": [{"n": "1"}, {"n": "2"}]},
+        }
+
+    def _run(self, cites=None):
+        captured = {}
+
+        def fake_sign(bin_path, keyfile, actor, nonce, argv):
+            captured["argv"] = list(argv)
+            return b"\x00"
+
+        targets = self._targets(cites)
+
+        with mock.patch.object(zx, "rpc_get", lambda rpc, path: targets.get(path)), \
+             mock.patch.object(zx, "account_nonce", lambda rpc, actor: 39), \
+             mock.patch.object(zx, "sign", fake_sign), \
+             mock.patch.object(zx, "submit_knowledge", lambda rpc, signed: None), \
+             mock.patch.object(zx, "confirm", lambda what, assume_yes=False: True), \
+             mock.patch.object(zx.NonceTracker, "wait_in_block", lambda self, timeout=90.0: True):
+            args = mock.Mock(rpc="http://x", unit=15, account="2", yes=True, key="k", bin="b")
+            zx.cmd_follow(args)
+        return captured.get("argv")
+
+    def test_see_also_citations_are_not_followed(self):
+        # 只有一条过时的「参见」:不该发新版本(发了就清空了已有的核验)
+        argv = self._run(cites=[{"unit": "7", "version": "1", "kind": "see-also"}])
+        self.assertIsNone(argv, "只有过时的「参见」时不该发新版本")
+
+    def test_basis_citation_is_followed_to_the_current_version(self):
+        argv = self._run()
+        self.assertIsNotNone(argv)
+        cites = [argv[i + 1] for i, v in enumerate(argv) if v == "--cite"]
+        # 依据跟到当前版本(#9 现在是 v3)
+        self.assertIn("9:3:basis", cites)
+
+    def test_following_does_not_move_the_see_also_citation(self):
+        # 「参见」钉在哪个版本是历史事实,不该被这次跟进顺手改掉
+        argv = self._run()
+        cites = [argv[i + 1] for i, v in enumerate(argv) if v == "--cite"]
+        self.assertIn("7:1:see-also", cites)
+        self.assertNotIn("7:2:see-also", cites)
+
+
+class VerifySelfCheckTests(unittest.TestCase):
+    """`zx verify`:自核验检查用的是**这一版的发布者**,不是单元的作者。
+
+    链上规则(`ChainError::SelfVerify`,node/src/lib.rs)比较的是 op.actor 与
+    该版本的 publisher。两者可能不同:别人给你发过新版本后,原作者核验那个
+    新版本是**允许**的。用单元作者来比,会误拦合法操作,也会放过真正非法的。
+    线上单元 #30 就是这种:author 是 8,v4 的 publisher 是 2。
+    """
+
+    def _unit(self):
+        return {
+            "id": "30",
+            "author": "8",                      # 单元作者
+            "versions": [
+                {"n": "1", "publisher": "8"},
+                {"n": "2", "publisher": "8"},
+                {"n": "3", "publisher": "8"},
+                {"n": "4", "publisher": "2"},   # 这一版是别人发的
+            ],
+        }
+
+    def _run(self, account, version):
+        with mock.patch.object(zx, "rpc_get", lambda rpc, path: self._unit()), \
+             mock.patch.object(zx, "account_nonce", lambda rpc, actor: 39), \
+             mock.patch.object(zx, "sign", lambda *a, **k: b"\x00"), \
+             mock.patch.object(zx, "submit_knowledge", lambda rpc, signed: None), \
+             mock.patch.object(zx, "confirm", lambda what, assume_yes=False: True), \
+             mock.patch.object(zx.NonceTracker, "wait_in_block", lambda self, timeout=90.0: True):
+            args = mock.Mock(rpc="http://x", unit=30, version=version, account=account,
+                             passed=True, needs_revision=False, note=None, yes=True,
+                             key="k", bin="b")
+            zx.cmd_verify(args)
+
+    def test_the_publisher_of_this_version_cannot_verify_it(self):
+        with self.assertRaises(SystemExit):
+            self._run("2", 4)      # v4 的 publisher 就是 2
+
+    def test_the_original_author_may_verify_someone_elses_version(self):
+        # 作者是 8,v4 是 2 发的 —— 核验 v4 不该被拦
+        self._run("8", 4)
+
+    def test_verifying_a_version_the_account_published_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            self._run("8", 1)      # v1 的 publisher 是 8
+
+
+class CiteKindTests(unittest.TestCase):
+    """引用类型的映射只有一处定义(kgraph.cite_kind),不认识的类型直接报错。
+
+    「取代」以前会被静默降级成「参见」:取代关系与生命周期就全错了,
+    而且链上不报错,事后也看不出来。
+    """
+
+    def test_all_three_kinds_map(self):
+        self.assertEqual(kgraph.cite_kind("依据"), "basis")
+        self.assertEqual(kgraph.cite_kind("参见"), "see-also")
+        self.assertEqual(kgraph.cite_kind("取代"), "supersedes")
+
+    def test_unknown_kind_raises_instead_of_degrading(self):
+        with self.assertRaises(ValueError):
+            kgraph.cite_kind("随便什么")
+
+    def test_a_mistyped_kind_gives_a_readable_error_naming_the_unit(self):
+        # 类型写错时要说清楚是哪个文件的问题,而不是抛 ValueError 的调用栈
+        class U:
+            def __init__(self, cites):
+                self.cites = cites
+        cite = kgraph.Cite("x.md", "依据 ", "v1")   # 多了个空格
+        with self.assertRaises(SystemExit) as cm:
+            zx.cite_kind_of(kgraph, cite, "a.md")
+        self.assertIn("a.md", str(cm.exception))
+
+    def test_supersedes_survives_the_directory_import_path(self):
+        # kgraph 的映射就是 zx publish / kimport 用的那一份
+        self.assertEqual(kgraph.cite_kind("取代"), "supersedes")
+
+
+class TopoOrderTests(unittest.TestCase):
+    """「取代」也参与拓扑排序:被取代的那个单元必须先存在。"""
+
+    def _units(self):
+        class U:
+            def __init__(self, cites):
+                self.cites = cites
+        C = kgraph.Cite
+        return {
+            "new.md": U([C("old.md", "取代", "v1")]),
+            "old.md": U([]),
+        }
+
+    def test_superseded_unit_comes_first(self):
+        order = zx.topo_order(self._units())
+        self.assertLess(order.index("old.md"), order.index("new.md"))
+
+    def test_missing_supersede_target_is_an_error(self):
+        class U:
+            def __init__(self, cites):
+                self.cites = cites
+        units = {"new.md": U([kgraph.Cite("gone.md", "取代", "v1")])}
+        with self.assertRaises(SystemExit):
+            zx.topo_order(units)

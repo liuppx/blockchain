@@ -63,7 +63,16 @@ echo "  当前高度 $CUR,激活高度 $HEIGHT(还有 $((HEIGHT - CUR)) 块,约 
 remote "cd $DEPLOY && scripts/starter.sh status" | sed 's/^/  /'
 
 # 同一个编号不能排两次:否则"哪个生效"说不清。
-if remote "grep -qE '^id = $DOMAIN_ID$' $DEPLOY/config/genesis.toml"; then
+# 只在 `[[domains]]` 段里找 —— 创世里还有 `[[accounts]]`、`[[validators]]`、`[[reviewers]]`,
+# 它们也有 `id = N` 这一行。全文件 grep 会把账户/验证人的编号当成"已经有这个领域",
+# 于是领域 3 的 id 撞上一个 id = 3 的账户时,脚本会误报"已经排过了"。
+# 用 awk 只看 `[[domains]]` 段里的 id。
+if remote "awk '
+  /^[[:space:]]*\[\[domains\]\]/{indom=1; next}
+  /^[[:space:]]*\[/{indom=0}
+  indom && /^[[:space:]]*id[[:space:]]*=[[:space:]]*$DOMAIN_ID[[:space:]]*$/ {found=1}
+  END{exit found?0:1}
+' $DEPLOY/config/genesis.toml"; then
   fail "远端创世里已经有 id = $DOMAIN_ID 的领域了;先用 --check 看清楚,不要重复追加"
 fi
 

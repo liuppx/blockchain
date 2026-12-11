@@ -76,6 +76,16 @@
 
   说明会**存进正文仓库、哈希记在链上**,修订者按它改,试运行也靠它统计"审查者发现了什么"。
 
+- **「读不懂」单独标出来**:如果内容**可能没错**,只是粒度不合适(一件事塞了太多、
+  讲得不够清楚),在说明**开头**写 `[粒度]`,例如:
+  - ✓「[粒度] 这一条讲了热身的三件事,建议拆成三条」
+  - ✓「[粒度] 第二段的术语没解释,普通人读不下去」
+
+  链上的结论仍然只有两种(通过 / 需修改),但**试运行会把这两类分开统计**——
+  「找错了」与「看不懂」需要不同的修法(改内容 vs 拆开重写),
+  混在一起就看不出知识组织得好不好。详见
+  [`docs/design/interpretability-metric.md`](../docs/design/interpretability-metric.md) §6。
+
 完整的检查清单:[`.claude/skills/fitness-knowledge/references/review-checklist.md`](../.claude/skills/fitness-knowledge/references/review-checklist.md)。
 
 ## 第一条:运动前自我评估 · 单元 #5

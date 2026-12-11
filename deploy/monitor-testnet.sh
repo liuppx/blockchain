@@ -179,6 +179,11 @@ fi
 #   领域时刻表写在创世的 `[[domains]]` 里,同样不进创世哈希、要带外核对。
 #   4 个节点报的领域集合必须相同:不同就说明有节点没换上创世,到了激活高度会停下。
 #   旧版本节点没有 /domains(返回 404),此时整段跳过。
+#
+#   **只看 /domains 的 next 不够**:next 是"下一块的有效领域集合",在激活高度 H* 之前,
+#   没排上时刻表的节点与排上了的节点报的是**同一个**集合(激活还没发生)。
+#   也就是说,/domains 的差异要到 H* 那一刻才暴露——那时 4 验证人网络已经停摆。
+#   所以这里额外直接读每个节点的创世,比对**时刻表本身**。
 dom_lines=""
 for id in $NODES; do
   first="$(curl -fsS --max-time 5 -H 'Accept: application/json' "http://127.0.0.1:92$id/domains" 2>/dev/null | head -1 || true)"
@@ -193,6 +198,29 @@ if [ -n "$dom_lines" ]; then
     check "domain-schedule" 1 "节点的有效领域集合不一致:$(printf '%s' "$dom_lines" | tr '\n' ';')"
   else
     check "domain-schedule" 0 "4 个节点的有效领域集合一致(next=$nexts)"
+  fi
+fi
+
+# 4d. 逐节点比对**时刻表**(排期有没有到每个节点都生效)
+#   /domains 只说"现在哪些领域有效",不说"排了哪些还没到的"。
+#   直接读各节点的创世哈希输出(末行就是时刻表),比对是否完全一致——
+#   这一步在 H* 之前就能发现"某个节点漏了新时刻表"。
+DEPLOY_DIR="${ZHIXING_DEPLOY_DIR:-/opt/deploy/zhixing-testnet}"
+sched_lines=""
+for id in $NODES; do
+  s="$(cd "$DEPLOY_DIR" 2>/dev/null && ./bin/node genesis-hash --config "config/node$id.toml" 2>/dev/null | tail -1)"
+  [ -n "$s" ] && sched_lines="$sched_lines$id $s"$'\n'
+done
+if [ -n "$sched_lines" ]; then
+  n_sched="$(printf '%s' "$sched_lines" | grep -c .)"
+  uniq_sched="$(printf '%s' "$sched_lines" | sed -n 's/^[0-9]* //p' | sort -u)"
+  n_uniq="$(printf '%s\n' "$uniq_sched" | grep -c .)"
+  if [ "$n_sched" != "$(echo $NODES | wc -w | tr -d ' ')" ]; then
+    check "domain-timetable" 1 "只有 $n_sched 个节点读得到时刻表(应为 $(echo $NODES | wc -w | tr -d ' '))个):$(printf '%s' "$sched_lines" | tr '\n' ';')"
+  elif [ "$n_uniq" != 1 ]; then
+    check "domain-timetable" 1 "各节点的领域时刻表不一致:$(printf '%s' "$sched_lines" | tr '\n' ';')"
+  else
+    check "domain-timetable" 0 "各节点的领域时刻表一致($uniq_sched)"
   fi
 fi
 

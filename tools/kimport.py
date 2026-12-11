@@ -77,6 +77,14 @@ def wait_until(pred, what: str, timeout: float = 30.0):
     sys.exit(f"timeout waiting for {what}")
 
 
+def cite_kind_of(cite, filename: str) -> str:
+    """引用类型 → 链上的 cite kind;类型写错时给一句人话,而不是 ValueError 的调用栈。"""
+    try:
+        return kgraph.cite_kind(cite.kind)
+    except ValueError as e:
+        sys.exit(f"{filename}: {e}")
+
+
 def topo_order(units: dict) -> list:
     """按"依据"引用的拓扑序;依据成环或缺失即报错(规则要求依据无环)。"""
     order, state = [], {}
@@ -88,9 +96,9 @@ def topo_order(units: dict) -> list:
             sys.exit("依据成环: " + " → ".join(stack + [f]))
         state[f] = 1
         for c in units[f].cites:
-            if c.kind == "依据":
+            if c.kind in ("依据", "取代"):
                 if c.target not in units:
-                    sys.exit(f"{f} 依据的 {c.target} 不存在")
+                    sys.exit(f"{f} {c.kind}的 {c.target} 不存在")
                 visit(c.target, stack + [f])
         state[f] = 2
         order.append(f)
@@ -184,7 +192,7 @@ def main():
             upload_body(h, data)
         cites, later = [], []
         for c in u.cites:
-            kind = "basis" if c.kind == "依据" else "see-also"
+            kind = cite_kind_of(c, f)
             if c.target in ids:
                 cites += ["--cite", f"{ids[c.target]}:1:{kind}"]
             else:
@@ -214,7 +222,7 @@ def main():
             continue
         cites = []
         for c in u.cites:
-            kind = "basis" if c.kind == "依据" else "see-also"
+            kind = cite_kind_of(c, f)
             cites += ["--cite", f"{ids[c.target]}:{ver[c.target]}:{kind}"]
         submit(["--action", "publish", "--unit", str(ids[f]), "--body", f"zh:{hashes[f]}",
                 "--source", source_arg(u.source), *cites])

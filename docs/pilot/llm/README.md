@@ -60,5 +60,5 @@ export ZHIXING_RPC_TOKEN=...   # 组织者私下提供
 ./tools/zx --account 你的编号 --key 你的密钥.json publish docs/pilot/llm --domain 1
 ```
 
-[`tools/zx`](../tools/zx.md) 是签名提交工具:私钥只在本机,只把签好的字节发到节点;
+[`tools/zx`](../../../docs/tools/zx.md) 是签名提交工具:私钥只在本机,只把签好的字节发到节点;
 每次签名前显示要签的内容并等确认。

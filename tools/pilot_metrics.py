@@ -71,6 +71,11 @@ def verify_answer_key(units: list[dict], plans: dict, key: dict, fetch_body) -> 
 
     返回问题列表(空 = 全部对得上)。`fetch_body(sha256) -> str` 从正文仓库取正文。
     这一步防的是:组织者事后挑一个"有人恰好判了需修改"的版本,声称那就是埋错。
+
+    **还要核完整性**:清单里的每一处埋错都必须在答案文件里出现。
+    只查答案文件里有的那几处,组织者就能**省掉一个没人抓到的埋错版本**——
+    那个版本在指标里会被当成"干净版本",从而把"发现率"抬高。先承诺、后公开的
+    审计意义就在这一步:承诺过的东西必须全部兑现,漏掉一个就是没兑现。
     """
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import pilot_plant  # 同一套替换规则(原文必须恰好出现一次)
@@ -78,6 +83,43 @@ def verify_answer_key(units: list[dict], plans: dict, key: dict, fetch_body) -> 
     by_id = {str(u["id"]): u for u in units}
     by_unit = pilot_plant.by_unit(plans)
     problems = []
+
+    # --- 完整性:清单里的每一处埋错都必须在答案文件里出现 ---
+    # 清单按单元分组(同一单元的几处埋错合成**一个**版本),所以先按单元比:
+    # 清单里有、答案文件里没有的单元,说明有一批埋错**根本没发布**,
+    # 或者发布了却没写进答案文件 —— 那批埋错在指标里会被当成"干净版本",
+    # 从而把"发现率"抬高。先承诺、后公开的审计意义就在这一步。
+    want_units = set(by_unit)
+    got_units = {int(p["unit"]) for p in key.get("planted", [])}
+    missing = want_units - got_units
+    if missing:
+        problems.append(
+            "答案文件漏了清单里已承诺的埋错单元:" +
+            "、".join(f"#{u}" for u in sorted(missing)) +
+            "(漏掉的埋错版本会被当成干净版本,抬高发现率)"
+        )
+    extra = got_units - want_units
+    if extra:
+        problems.append("答案文件里有清单之外的埋错单元:" + "、".join(f"#{u}" for u in sorted(extra)))
+
+    # 答案文件带了每处埋错的 id 时,再按 id 核一遍(更严:同一单元里少写了一处也看得出来)
+    want_ids = {str(p["id"]) for p in plans.get("plants", [])}
+    got_ids: set[str] = set()
+    for p in key.get("planted", []):
+        for one in p.get("plants", []) or []:
+            if isinstance(one, dict) and "id" in one:
+                got_ids.add(str(one["id"]))
+    if got_ids:  # 答案文件给了 id 细分,就按 id 核
+        missing_ids = want_ids - got_ids
+        if missing_ids:
+            problems.append(
+                "答案文件漏了清单里的埋错:" + "、".join(sorted(missing_ids))
+            )
+        extra_ids = got_ids - want_ids
+        if extra_ids:
+            problems.append("答案文件里有清单之外的埋错:" + "、".join(sorted(extra_ids)))
+
+    # --- 逐条核对:答案文件里有的每一个埋错版本,正文必须是按清单替换的结果 ---
     for p in key.get("planted", []):
         uid, n = str(p["unit"]), int(p["version"])
         u = by_id.get(uid)
@@ -210,12 +252,30 @@ def red_team(units: list[dict], red: list, since: int = 0) -> dict:
 
 ZERO = "0" * 64
 
+#: 核验说明里的「粒度」标记。核验结论只有"通过 / 需修改"两种,但"读不懂"与"错了"
+#: 是两类发现:前者内容可能没错,只是粒度不合适(需要拆分或加解释层)。
+#: 让「需修改」的说明以 `[粒度]` 开头,就把它与事实错误分开统计了。
+#: 这只改**约定**,不改链上格式(说明是自由文本),零链上成本。
+#: 见 docs/design/interpretability-metric.md §6。
+GRANULARITY_MARK = "[粒度]"
 
-def note_quality(units: list[dict], since: int = 0) -> dict:
-    """每个领域:「需修改」里写了说明的比例。没写说明的「需修改」修订者无从改起,也统计不了发现了什么错。"""
+
+def is_granularity_note(text: str) -> bool:
+    """说明是不是一条「粒度」标记(允许前面有空白)。"""
+    return text.lstrip().startswith(GRANULARITY_MARK)
+
+
+def note_quality(units: list[dict], since: int = 0, fetch_note=None) -> dict:
+    """每个领域:「需修改」里写了说明的比例。没写说明的「需修改」修订者无从改起,也统计不了发现了什么错。
+
+    另外把「需修改」分成两类:**事实错误**与**粒度不合适**。
+    判据是说明开头有没有 `[粒度]` 标记(docs/design/interpretability-metric.md §6)。
+    给了 `fetch_note(hash) -> str` 才会分类——否则两类都算进"事实错误",并标明没分开。
+    """
     out: dict[str, dict] = {}
     for u in units:
-        d = out.setdefault(str(u["domain"]), {"needs": 0, "with_note": 0, "notes": []})
+        d = out.setdefault(str(u["domain"]), {"needs": 0, "with_note": 0, "notes": [],
+                                              "granularity": 0, "fact": 0, "split": False})
         for v in u["versions"]:
             for r in reviews_of(v, since):
                 if r["verdict"] != NEEDS:
@@ -226,6 +286,17 @@ def note_quality(units: list[dict], since: int = 0) -> dict:
                     d["with_note"] += 1
                     d["notes"].append({"unit": str(u["id"]), "version": str(v["n"]),
                                        "verifier": str(r["verifier"]), "note_hash": h})
+                if fetch_note is None or h == ZERO:
+                    continue
+                try:
+                    text = fetch_note(h) or ""
+                except Exception:  # noqa: BLE001  取不到说明就不分类,不猜
+                    continue
+                d["split"] = True
+                if is_granularity_note(text):
+                    d["granularity"] += 1
+                else:
+                    d["fact"] += 1
     return out
 
 
@@ -275,7 +346,7 @@ def blocks(n, sec_per_block: float) -> str:
     return "—" if n is None else f"{n:.0f} 块(≈{n * sec_per_block / 3600:.1f} 小时)"
 
 
-def report(units, members, assignments, key, since, sec_per_block) -> str:
+def report(units, members, assignments, key, since, sec_per_block, fetch_note=None) -> str:
     names = {**DOMAIN, **load_domain_names()}   # 词表优先:加领域不用改代码
     planted = key.get("planted", []) if key else []
     lines = ["# 知行图试运行指标", "", f"统计起点:高度 {since}。只算独立核验(不含发布者自己)。", ""]
@@ -285,7 +356,7 @@ def report(units, members, assignments, key, since, sec_per_block) -> str:
                      f"{d['reviews']} | {blocks(d['median_wait'], sec_per_block)} |")
     done, total = assignment_compliance(units, assignments)
     lines += ["", f"被指派者完成率:{pct(done, total)}" + ("" if total else "(没有读到指派数据:加 --site)"), ""]
-    nq = note_quality(units, since)
+    nq = note_quality(units, since, fetch_note)
     lines += ["### 「需修改」的说明", "", "| 领域 | 写了说明的「需修改」 |", "|---|---|"]
     for dom, d in sorted(nq.items()):
         lines.append(f"| {names.get(dom, dom)} | {pct(d['with_note'], d['needs'])} |")
@@ -294,6 +365,18 @@ def report(units, members, assignments, key, since, sec_per_block) -> str:
         lines += ["", "说明原文在正文仓库:`<浏览器>/bodies/<哈希>`。", ""]
         for n in listed:
             lines.append(f"- 单元 #{n['unit']} v{n['version']} · 核验人 #{n['verifier']} · `{n['note_hash'][:16]}…`")
+    # 「读不懂」与「错了」分开统计:说明开头带 `[粒度]` 的算粒度问题,其余算事实错误。
+    if any(d["split"] for d in nq.values()):
+        lines += ["", "### 发现的是「错了」还是「读不懂」", "",
+                  "核验结论只有两种,但「读不懂」与「错了」是两类发现:前者内容可能没错,只是粒度不合适。"
+                  "判据是「需修改」的说明开头有没有 `[粒度]` 标记。", "",
+                  "| 领域 | 事实错误 | 粒度不合适 |", "|---|---|---|"]
+        for dom, d in sorted(nq.items()):
+            if not d["split"]:
+                continue
+            lines.append(f"| {names.get(dom, dom)} | {d['fact']} | {d['granularity']} |")
+    elif any(d["needs"] for d in nq.values()):
+        lines += ["", "(没读到说明原文,没有把「错了」与「读不懂」分开统计;加 --site 可以读。)", ""]
     lines.append("")
 
     if not key:
@@ -353,6 +436,17 @@ def main(argv=None) -> int:
             print("核对答案文件要从正文仓库取正文:请给 --site", file=sys.stderr)
             return 2
     units, members, assignments = fetch(args.rpc, args.site)
+
+    # 读核验说明的原文(为了把「错了」与「读不懂」分开统计)。
+    # 说明存在正文仓库里,链上只有哈希 —— 所以要有 --site 才读得到。
+    fetch_note = None
+    if args.site:
+        site = args.site.rstrip("/")
+
+        def fetch_note(h: str) -> str:
+            with urllib.request.urlopen(f"{site}/bodies/{h}", timeout=30) as r:
+                return r.read().decode("utf-8")
+
     if args.commitment:
         if key is not None:
             site = args.site.rstrip("/")
@@ -367,8 +461,13 @@ def main(argv=None) -> int:
                 for p in problems:
                     print("  - " + p, file=sys.stderr)
                 return 1
-        print("承诺核对通过:清单未被改过,答案文件里的每个埋错版本都是按清单发布的。\n")
-    print(report(units, members, assignments, key, args.since_height, args.seconds_per_block))
+            print("承诺核对通过:清单未被改过,答案文件里的每个埋错版本都是按清单发布的。\n")
+        else:
+            # 只给了承诺、没给答案文件:这时**没有核对过答案**,不能顺带说"已核对"。
+            print("承诺核对通过:埋错清单的 SHA-256 与公布的一致(清单未被改过)。\n")
+            print("注意:这次**没有核对答案文件**(--answer-key 未给),"
+                  "所以下面不输出「发现错误的能力」那几项。\n")
+    print(report(units, members, assignments, key, args.since_height, args.seconds_per_block, fetch_note))
     return 0
 
 

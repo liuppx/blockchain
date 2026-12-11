@@ -197,7 +197,11 @@ def parse_units(directory: str) -> dict:
 
 
 def topo_order(units: dict) -> list:
-    """按"依据"的拓扑序;"依据"成环或目标缺失即报错(链上规则:依据无环)。"""
+    """按"依据"的拓扑序;"依据"成环或目标缺失即报错(链上规则:依据无环)。
+
+    「取代」也参与排序:取代的那个单元必须先存在,取代关系才有意义
+    (链上 `check_knowledge_cites` 会拒绝引用不存在的单元)。
+    """
     order, state = [], {}
 
     def visit(f, stack):
@@ -207,9 +211,9 @@ def topo_order(units: dict) -> list:
             raise SystemExit("依据成环: " + " → ".join(stack + [f]))
         state[f] = 1
         for c in units[f].cites:
-            if c.kind == "依据":
+            if c.kind in ("依据", "取代"):
                 if c.target not in units:
-                    raise SystemExit(f"{f} 依据的 {c.target} 不存在")
+                    raise SystemExit(f"{f} {c.kind}的 {c.target} 不存在")
                 visit(c.target, stack + [f])
         state[f] = 2
         order.append(f)
@@ -247,13 +251,14 @@ def parse_create_cite(value: str) -> tuple[int, int, str]:
 
 def check_create_cites(document_cites: list, requested_cites: list) -> None:
     """Require explicit chain IDs for each reference declared in the Markdown."""
+    import kgraph
+
     if len(document_cites) != len(requested_cites):
         raise SystemExit(
             f"Markdown 声明了 {len(document_cites)} 条引用,需提供相同数量的 --cite"
         )
-    kinds = {"依据": "basis", "参见": "see-also", "取代": "supersedes"}
     for document_cite, requested in zip(document_cites, requested_cites):
-        if kinds.get(document_cite.kind) != requested[2]:
+        if kgraph.cite_kind(document_cite.kind) != requested[2]:
             raise SystemExit(
                 f"Markdown 中 {document_cite.target} 的引用类型与 --cite {requested[0]} 不一致"
             )
@@ -354,7 +359,17 @@ def cmd_create(a) -> int:
     print(f"已入块:单元 #{created['id']} v{created['versions']}")
     return 0
 
+def cite_kind_of(kgraph, cite, filename: str) -> str:
+    """引用类型 → 链上的 cite kind;类型写错时给一句人话,而不是 ValueError 的调用栈。"""
+    try:
+        return kgraph.cite_kind(cite.kind)
+    except ValueError as e:
+        raise SystemExit(f"{filename}: {e}") from None
+
+
 def cmd_publish(a) -> int:
+    import kgraph
+
     units = parse_units(a.dir)
     order = topo_order(units)
     bodies = {}
@@ -392,7 +407,7 @@ def cmd_publish(a) -> int:
         upload_body(a.bodies, data, token())
         cites, later = [], []
         for c in u.cites:
-            kind = "basis" if c.kind == "依据" else "see-also"
+            kind = cite_kind_of(kgraph, c, f)
             if c.target in ids:
                 cites += ["--cite", f"{ids[c.target]}:1:{kind}"]
             else:
@@ -429,7 +444,7 @@ def cmd_publish(a) -> int:
             continue
         cites = []
         for c in u.cites:
-            kind = "basis" if c.kind == "依据" else "see-also"
+            kind = cite_kind_of(kgraph, c, f)
             if c.target in ids:
                 cites += ["--cite", f"{ids[c.target]}:{ver[c.target]}:{kind}"]
         signed = sign(a.bin, a.key, actor, tracker.take(),
@@ -561,6 +576,12 @@ def cmd_verify(a) -> int:
     label = "需修改" if a.needs_revision else "通过"
     if len(unit["versions"]) < a.version:
         raise SystemExit(f"单元 #{a.unit} 只有 {len(unit['versions'])} 个版本,没有 v{a.version}")
+    # 自核验检查用的是**这一版的发布者**,不是单元的作者:链上规则
+    # (`ChainError::SelfVerify`)比较的是 op.actor 与该版本的 publisher。
+    # 两者可能不同——别人给你发过新版本后,原作者核验那个新版本是允许的。
+    publisher = unit["versions"][a.version - 1].get("publisher")
+    if publisher is None:
+        raise SystemExit(f"读不到单元 #{a.unit} v{a.version} 的发布者")
     note_hash = "00" * 32
     note_text = ""
     if a.note:
@@ -571,8 +592,8 @@ def cmd_verify(a) -> int:
             raise SystemExit("判「需修改」必须写一句具体是什么不对(网页版也这么要求)")
         note_hash = upload_body(a.bodies, note_text.encode("utf-8"), token())
     print(f"核验 单元 #{a.unit} v{a.version} → {label}")
-    print(f"  当前版本作者:账户 {unit['author']}")
-    if str(unit["author"]) == str(a.account):
+    print(f"  这一版的发布者:账户 {publisher}(单元作者:账户 {unit['author']})")
+    if str(publisher) == str(a.account):
         raise SystemExit("不能核验自己发布的版本(链上规则)。")
     if note_text:
         print(f"  说明:{note_text[:120]}{'…' if len(note_text) > 120 else ''}")
@@ -626,7 +647,7 @@ def cmd_verify_many(a) -> int:
         ver = len(detail["versions"])
         # /unit/{id} 不返回标题(链上只存正文哈希);标题是正文的第一行 "# ..."
         h = (detail["versions"][-1].get("bodies") or [{}])[0].get("hash", "")
-        plan.append((uid, ver, body_title(a.bodies, h) or f"#{uid}"))
+        plan.append((uid, ver, detail["versions"][-1].get("publisher"), body_title(a.bodies, h) or f"#{uid}"))
     # 同一个单元只核验一次
     seen, dedup = set(), []
     for item in plan:
@@ -636,6 +657,13 @@ def cmd_verify_many(a) -> int:
         dedup.append(item)
     plan = dedup
 
+    # 自核验预检查:链上规则(`ChainError::SelfVerify`)比较的是这一版的发布者。
+    # 在这里拦下来,免得签完、提交后才被链拒绝(白跑一次,也浪费序号)。
+    mine = [(uid, ver) for uid, ver, pub, _ in plan if pub is not None and str(pub) == str(a.account)]
+    if mine:
+        listed = "、".join(f"#{uid} v{ver}" for uid, ver in mine)
+        raise SystemExit(f"不能核验自己发布的版本(链上规则):{listed}")
+
     note_text = open(a.note, encoding="utf-8").read().strip() if a.note else ""
     if note_text:
         note_hash = upload_body(a.bodies, note_text.encode("utf-8"), token())
@@ -643,7 +671,7 @@ def cmd_verify_many(a) -> int:
         note_hash = "00" * 32
 
     print(f"准备核验 {len(plan)} 个单元(账户 {a.account},结论:通过):")
-    for uid, ver, title in plan:
+    for uid, ver, _pub, title in plan:
         print(f"  #{uid} v{ver}  {title}")
     if note_text:
         print(f"\n说明(每个单元都用这一份):{note_text[:100]}{'…' if len(note_text) > 100 else ''}")
@@ -653,7 +681,7 @@ def cmd_verify_many(a) -> int:
         return 1
 
     tracker = NonceTracker(a.rpc, a.account)
-    for uid, ver, title in plan:
+    for uid, ver, _pub, title in plan:
         signed = sign(a.bin, a.key, a.account, tracker.take(),
                       ["--action", "verify", "--unit", str(uid), "--version", str(ver),
                        "--verdict", "pass", "--note-hash", note_hash])
@@ -726,15 +754,23 @@ def cmd_follow(a) -> int:
     if unit is None:
         raise SystemExit(f"链上没有单元 #{a.unit}")
     latest = unit["versions"][-1]
+    # 只有「依据」要跟进:依据传递可信度,指向旧版本会卡住本单元的有效可信度。
+    # 「参见」不传递可信度、版本落后不卡任何指标(链上的 stale_cites 也只统计依据)——
+    # 而且跟进「参见」会**发新版本**,新版本会清空已有的核验记录:
+    # 为了一个不传递可信度的引用重置一个已确立的单元,是纯粹的损失。
     stale = []
     for c in latest.get("cites", []):
+        if c["kind"] != "basis":
+            continue
         target = rpc_get(a.rpc, f"/unit/{c['unit']}")
         if target and len(target["versions"]) != int(c["version"]):
             stale.append((c, len(target["versions"])))
     if not stale:
-        print(f"#{a.unit} 的依据都已是当前版本,无需跟进。")
+        print(f"#{a.unit} 没有过时的「依据」,无需跟进。")
+        print("  (「参见」指向旧版本不必跟进:它不传递可信度,而跟进要发新版本,")
+        print("   新版本会清空已有的核验记录。)")
         return 0
-    print(f"#{a.unit} 将发布 v{len(unit['versions']) + 1}(正文与来源不变,只更新引用的版本号):")
+    print(f"#{a.unit} 将发布 v{len(unit['versions']) + 1}(正文与来源不变,只更新依据的版本号):")
     for c, ver in stale:
         print(f"  依据 #{c['unit']}: v{c['version']} → v{ver}")
     print()
@@ -746,10 +782,11 @@ def cmd_follow(a) -> int:
     argv = ["--action", "publish", "--unit", str(a.unit),
             "--body", f"zh:{latest['bodies'][0]['hash']}",
             "--source", latest.get("source") or "human"]
-    # 引用要指向被引用单元的**当前**版本——这就是"跟进"要做的事
+    # 引用要指向被依据单元的**当前**版本——这就是"跟进"要做的事。
+    # 只改「依据」:「参见」钉在哪个版本是历史事实,不该被这次跟进顺手改掉。
     updated = {c["unit"]: ver for c, ver in stale}
     for c in latest.get("cites", []):
-        ver = updated.get(c["unit"], c["version"])
+        ver = updated.get(c["unit"], c["version"]) if c["kind"] == "basis" else c["version"]
         argv += ["--cite", f"{c['unit']}:{ver}:{c['kind']}"]
     tracker = NonceTracker(a.rpc, a.account)
     signed = sign(a.bin, a.key, a.account, tracker.take(), argv)

@@ -72,8 +72,29 @@ def source_arg(src: str, default_model: str = DEFAULT_MODEL_ID) -> str:
 @dataclass
 class Cite:
     target: str  # 目标文件名(不含路径)
-    kind: str  # 依据 | 参见
+    kind: str  # 依据 | 参见 | 取代
     version: str
+
+
+#: Markdown 里的引用类型 → 链上的 cite kind。
+#: 链上有三种(`CiteKind`:Basis / SeeAlso / Supersedes),映射只在这里定义一次,
+#: 免得 zx 与 kimport 各写一份、各漏一种——漏掉「取代」的后果是它被静默降级成
+#: 「参见」,取代关系与生命周期就全错了(而且链上不报错,事后也看不出来)。
+CITE_KINDS = {
+    "依据": "basis",
+    "参见": "see-also",
+    "取代": "supersedes",
+}
+
+
+def cite_kind(kind: str) -> str:
+    """Markdown 的引用类型 → 链上的 cite kind。未知类型直接报错,不许悄悄降级。"""
+    try:
+        return CITE_KINDS[kind]
+    except KeyError:
+        raise ValueError(
+            f"未知的引用类型 {kind!r};只有 {CITE_KINDS.keys()} 三种"
+        ) from None
 
 
 @dataclass

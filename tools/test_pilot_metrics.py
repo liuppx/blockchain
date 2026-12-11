@@ -139,3 +139,94 @@ class AnswerKey(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnswerKeyCompleteness(unittest.TestCase):
+    """答案文件的**完整性**:清单里承诺过的埋错,必须全部出现在答案文件里。
+
+    这是"先承诺、后公开"的审计意义所在:只查答案文件里有的那几处,
+    组织者就能省掉一个"没人抓到"的埋错版本——那个版本在指标里会被当成
+    "干净版本",从而把"发现率"抬高。
+    """
+
+    PREV = "组间休息 60–90 秒。"
+    PLANS = {"plants": [{"id": "F1", "unit": 2, "old": "60–90 秒", "new": "10–15 秒"}]}
+
+    def setUp(self):
+        self.bodies = {}
+        good = self.PREV.replace("60–90 秒", "10–15 秒")
+        self.h_prev = self._put(self.PREV)
+        self.h_good = self._put(good)
+
+    def _put(self, text):
+        h = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self.bodies[h] = text
+        return h
+
+    def _units(self):
+        return [{"id": "2", "versions": [
+            {"n": "1", "bodies": [{"hash": self.h_prev}]},
+            {"n": "2", "bodies": [{"hash": self.h_good}]}]}]
+
+    def test_a_plant_that_was_never_published_is_caught(self):
+        # 清单里有 F1,但答案文件里没有 —— 那个埋错版本会被当成干净版本
+        key = {"planted": []}
+        probs = pm.verify_answer_key(self._units(), self.PLANS, key, self.bodies.__getitem__)
+        self.assertTrue(any("漏了清单里已承诺的埋错" in p for p in probs), probs)
+
+    def test_a_plant_in_the_answer_key_but_not_in_the_list_is_caught(self):
+        key = {"planted": [{"unit": 9, "version": 2}]}
+        probs = pm.verify_answer_key(self._units(), self.PLANS, key, self.bodies.__getitem__)
+        self.assertTrue(any("清单之外" in p for p in probs), probs)
+
+    def test_a_complete_answer_key_passes(self):
+        key = {"planted": [{"unit": 2, "version": 2}]}
+        probs = pm.verify_answer_key(self._units(), self.PLANS, key, self.bodies.__getitem__)
+        self.assertEqual(probs, [])
+
+    def test_one_plant_id_missing_from_a_listed_unit_is_caught(self):
+        # 答案文件给了 id 细分,却少写了一处 —— 更严的一层也要抓到
+        plans = {"plants": [
+            {"id": "F1", "unit": 2, "old": "60–90 秒", "new": "10–15 秒"},
+            {"id": "F2", "unit": 2, "old": "别的", "new": "别的2"},
+        ]}
+        key = {"planted": [{"unit": 2, "version": 2, "plants": [{"id": "F1"}]}]}
+        probs = pm.verify_answer_key(self._units(), plans, key, self.bodies.__getitem__)
+        self.assertTrue(any("F2" in p for p in probs), probs)
+
+
+class GranularityMarker(unittest.TestCase):
+    """「读不懂」与「错了」分开统计:说明开头带 `[粒度]` 的算粒度问题。
+
+    见 docs/design/interpretability-metric.md §6。
+    """
+
+    def test_marker_is_recognized(self):
+        self.assertTrue(pm.is_granularity_note("[粒度] 这一条讲了太多件事"))
+        self.assertTrue(pm.is_granularity_note("  [粒度]前面有空白也算"))
+
+    def test_a_normal_note_is_not_a_granularity_note(self):
+        self.assertFalse(pm.is_granularity_note("组间休息写成 10 秒,原文是 2–3 分钟"))
+        self.assertFalse(pm.is_granularity_note(""))
+
+    def _units(self):
+        return [{"id": "2", "domain": "2", "versions": [
+            {"n": "1", "publisher": "1", "bodies": [{"hash": "x"}], "verifications": [
+                {"verifier": "3", "verdict": "needs-revision", "height": "10",
+                 "note_hash": "a" * 64},
+                {"verifier": "4", "verdict": "needs-revision", "height": "11",
+                 "note_hash": "b" * 64},
+            ]}]}]
+
+    def test_the_two_kinds_are_counted_apart(self):
+        notes = {"a" * 64: "[粒度] 这一条讲了太多件事", "b" * 64: "组间休息写成 10 秒"}
+        d = pm.note_quality(self._units(), fetch_note=notes.__getitem__)["2"]
+        self.assertEqual(d["granularity"], 1)
+        self.assertEqual(d["fact"], 1)
+        self.assertTrue(d["split"])
+
+    def test_without_the_body_server_the_kinds_are_not_split(self):
+        d = pm.note_quality(self._units())["2"]
+        self.assertEqual(d["granularity"], 0)
+        self.assertEqual(d["fact"], 0)
+        self.assertFalse(d["split"])
