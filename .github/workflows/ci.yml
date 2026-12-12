@@ -93,6 +93,16 @@ jobs:
           python3 tools/kgraph.py docs/pilot/education
           python3 tools/kgraph.py docs/pilot/llm
           python3 tools/kgraph.py docs/pilot/fitness
+          python3 tools/kgraph.py docs/pilot/base-science/physics
+          python3 tools/kgraph.py docs/pilot/base-science/biology
+          python3 tools/kgraph.py docs/pilot/base-science/math
+
+      - name: upgrade flow rehearsal (gate) — "认不出" must not look like "停了"
+        # 2026-12-12 的部署失败,根因是 starter.sh 认不出进程时报"未运行"并返回成功,
+        # 流程以为停干净了 → 起新版本 → 撞端口 → 失败。这里把退出码约定守住:
+        # stop 认不出 → 非零;status 认不出 → 2(与"停了"的 1 分开)。
+        # macOS 没有 /proc,starter.sh 必然认不出 → 正好落进要测的那个分支。
+        run: bash testnet/rehearse-upgrade.sh
 
       - name: browser end-to-end (member flows in a real browser)
         # 起一条本地链,导入知识单元,然后用 Chrome 走一遍成员流程:身份 → 写作 → 修订 →
