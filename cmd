@@ -238,6 +238,7 @@ gov() { curl -s --max-time 2 "http://127.0.0.1:$RPC_PORT/proposals" || true; ech
 #
 #   ./cmd knowledge          # 导入全部领域
 #   ./cmd knowledge fitness  # 只导入运动健身(领域 2)
+#   ./cmd knowledge physics  # 只导入物理(域 4;基础学科层的草稿在 base-science/physics/)
 #
 # 领域编号与草稿目录名都读词表(tools/explorer/public/ns/v1/domains.jsonld):
 # 加领域不用改这里,词表里加一个概念就行。
@@ -247,7 +248,10 @@ knowledge() {
   local one
   for one in $(domain_drafts); do
     local dir="${one%%:*}" dom="${one##*:}"
-    if [ -n "$only" ] && [ "$only" != "$dir" ]; then continue; fi
+    # drafts 是路径(如 base-science/physics),而 ./cmd knowledge <参数> 给的是
+    # **目录名**(physics)。两边都要能对上,所以两个名字都认。
+    local base="${dir##*/}"
+    if [ -n "$only" ] && [ "$only" != "$dir" ] && [ "$only" != "$base" ]; then continue; fi
     [ -d "$ROOT/docs/pilot/$dir" ] || continue
     echo "== 导入领域 $dom($dir)"
     python3 "$ROOT/tools/kimport.py" --dir "$ROOT/docs/pilot/$dir" --domain "$dom" \
