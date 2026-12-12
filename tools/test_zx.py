@@ -773,3 +773,22 @@ class PublishCiteKindTests(unittest.TestCase):
     def test_see_also_is_published_as_see_also(self):
         cites = self._all_cites(self._run("old|参见"))
         self.assertTrue(any(c.endswith(":see-also") for c in cites), str(cites))
+
+
+class CreateRespectsYesFlag(unittest.TestCase):
+    """`zx create` 要认 --yes。
+
+    其它子命令(publish/revise/verify/follow…)都把 a.yes 传给 confirm,
+    只有 create 漏了 —— 于是脚本化调用时它会**停下来等回车**,
+    而 --yes 的意思就是"按命令行里的授权直接确认"。
+    """
+
+    def test_create_passes_the_yes_flag_to_confirm(self):
+        # 直接读源码:create 里的 confirm 调用必须带 a.yes
+        import inspect
+        src = inspect.getsource(zx.cmd_create)
+        self.assertIn("confirm(", src)
+        for line in src.splitlines():
+            if "confirm(" in line and "def " not in line:
+                self.assertIn("a.yes", line,
+                              "cmd_create 的 confirm 必须传 a.yes,否则 --yes 无效")

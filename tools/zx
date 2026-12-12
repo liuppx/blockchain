@@ -333,7 +333,7 @@ def cmd_create(a) -> int:
     print(f"  {unit.title}")
     print(f"  来源 {source}")
     print(f"  正文 {len(data)} 字节 · SHA-256 {body_hash}")
-    if not confirm(f"作者为账户 {a.account} · CC BY 4.0"):
+    if not confirm(f"作者为账户 {a.account} · CC BY 4.0", a.yes):
         print("已取消,没有签名或提交。")
         return 1
 
