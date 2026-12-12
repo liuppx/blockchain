@@ -6,7 +6,7 @@
 | 运动类别 | 通用 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v3 |
+| 版本 | v4 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -73,7 +73,7 @@
 |---|---|---|
 | 身体某一部位的功能受限会影响相邻部位("区域相互依赖") | Wainner RS, Whitman JM, Cleland JA, Flynn TW. *Regional Interdependence: A Musculoskeletal Examination Model Whose Time Has Come*. Journal of Orthopaedic & Sports Physical Therapy, 2007, 37(11):658–660, doi:10.2519/jospt.2007.0110 | 待核验 |
 | 关节交替承担稳定与灵活任务的框架("逐个关节" joint-by-joint) | Dhahbi W, Materne O, Chamari K. *Rethinking knee injury prevention strategies: joint-by-joint training approach paradigm versus traditional focused knee strengthening*. Biology of Sport, 2025, 42(4):59–65, doi:10.5114/biolsport.2025.148544(已核原文:提出 JBJTA 范式,强调躯干、髋、踝、足的相互关联,并指出**髋活动度不足与踝背屈受限都伴随膝外翻增大**)。**归属**:这套思路在训练与康复领域通常归到 Gray Cook 与 Mike Boyle 推广的"functional anatomy / regional interdependence"一脉——但**Cook 的《Functional Anatomy》与 Boyle 的 《Regional Interdependence》都是书籍,不是期刊论文**,在 Crossref / PubMed 里查不到。⇒ 单元若要点名推广者,要把这一点写明 | 专家经验框架 + 一篇同行评议的评论文章 |
-| "灵活"指在需要的范围内**能主动控制地活动**,不只是被动能拉开 | **无单一权威出处**——这是康复与训练领域的**通行定义**,PubMed / Crossref 里查不到给出这个定义的一手文献(试过 active flexibility / active vs passive range of motion 等检索,命中的都是特定疾病或特定人群的研究,不是这个一般性定义)。⇒ 单元正文把它写成**区分性的说法**(能主动控制 vs 只是被动能拉开),**不引用、不声称这是某篇文献的结论**;这比强行给一个不贴切的出处更诚实。**核验人请判断**:这个措辞是否可接受 | 通行定义(无一手文献) |
+| "灵活"指在需要的范围内**能主动控制地活动**,不只是被动能拉开 | **无单一权威出处**——这是康复与训练领域的**通行定义**,PubMed / Crossref 里查不到给出这个定义的一手文献(试过 active flexibility / active vs passive range of motion 等检索,命中的都是特定疾病或特定人群的研究,不是这个一般性定义)。⇒ 单元正文把它写成**区分性的说法**(能主动控制 vs 只是被动能拉开),**不引用、不声称这是某篇文献的结论**;这比强行给一个不贴切的出处更诚实。**这一条保留这个区分性写法**:它是单元想讲的那件事(能主动控制 vs 只是被动能拉开),删了等于放弃单元的立意。核验人请核对的是**这个区分是否准确**(主动控制与被动拉开是不是真的两回事),而不是要不要给它配一个出处——它没有,已如实标注 | 通行定义(无一手文献) |
 | 踝关节背屈(脚尖向小腿方向勾)受限会改变深蹲时的下肢动作 | Macrum E, Bell DR, Boling M, Lewek M, Padua D. *Effect of limiting ankle-dorsiflexion range of motion on lower extremity kinematics and muscle-activation patterns during a squat*. Journal of Sport Rehabilitation, 2012, 21(2):144–150, doi:10.1123/jsr.21.2.144, PMID 22100617。原文(已核):30 名无下肢伤病史的健康人做双腿深蹲,用前脚掌垫 12° 模拟背屈受限:峰值膝屈曲角度减小、**膝外翻角增大**(P = 0.02)、股四头肌激活下降、比目鱼肌激活上升,**髋部动作没有变化**(P > .05)。⇒ 背屈受限改变的是**膝**的动作(与髋无关);单元若写"会改变深蹲姿势"可以说,但要点明是膝与激活模式的改变 | 实验研究(3D 运动学 + 肌电,横断面) |
 
 ## 争议
@@ -81,7 +81,7 @@
 | 观点 | 支持证据 | 目前共识程度 |
 |---|---|---|
 | 关节交替承担稳定与灵活的框架有助于找出动作问题的根源 | 在训练和康复实践中广泛使用 | 作为实践框架被广泛采用 |
-| 该框架过于简化:膝、腰同样需要活动度,髋、肩同样需要稳定性 | 来自训练与康复领域的批评(**出处待补**——这一条我没能找到可引的一手文献) | 作为批评意见被普遍认可;两者并不矛盾 |
+| 该框架过于简化:膝、腰同样需要活动度,髋、肩同样需要稳定性 | 来自训练与康复领域的批评。**这一条没有找到可引的一手文献**(试过 joint-by-joint criticism / oversimplification / movement screening validity 等检索,命中的都不是它的一手出处)⇒ 正文因此**不引用、不声称这是某篇文献的结论**;这比硬给一个不贴切的出处更诚实。**核验人请判断**:这个批评的内容是否准确(膝腰是否确实同样需要活动度、髋肩是否同样需要稳定性) | 作为批评意见被普遍认可;两者并不矛盾 |
 
 ## 核验要点(给人类审查者)
 

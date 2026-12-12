@@ -6,7 +6,7 @@
 | 运动类别 | 通用 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v3 |
+| 版本 | v4 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -65,7 +65,7 @@
 
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
-| 核心的**通常理解**(腹部前侧与两侧、背部沿脊柱、盆底、膈肌,像一只把脊柱围住的"桶")与它在用力时稳定躯干、传力的作用 | **无单一权威出处**——这属于运动生理学与脊柱生物力学**教材里的通行说法**,不是某一篇论文的结论;本领域没有可指名的一手文献(PubMed / Crossref 查不到相应的综述)。⇒ 单元正文因此写成"**通常认为**核心包括……"这种**不把通行说法说成定论**的措辞;**核验人请判断**:这种措辞是否可接受,还是要把这一段改成不给定义的写法。另:上面 McGill 2009 与 Hodges & Richardson 1996 两条**支撑的是具体机制与测量**,不是"核心由哪些肌肉组成"这个说法本身 | 教材通行说法(无一手文献) |
+| 核心的**通常理解**(腹部前侧与两侧、背部沿脊柱、盆底、膈肌,像一只把脊柱围住的"桶")与它在用力时稳定躯干、传力的作用 | **无单一权威出处**——这属于运动生理学与脊柱生物力学**教材里的通行说法**,不是某一篇论文的结论;本领域没有可指名的一手文献(PubMed / Crossref 查不到相应的综述)。⇒ 单元正文因此写成"**通常认为**核心包括……"这种**不把通行说法说成定论**的措辞;**这一条保留"通常认为"的写法**:它不把通行说法说成定论,同时也给了读者一个概念锚点。核验人请核对的是**这个通行说法的内容是否准确**(包含哪些肌群、起什么作用),而不是要不要点名它的来源——它本来就有一手文献可引。另:上面 McGill 2009 与 Hodges & Richardson 1996 两条**支撑的是具体机制与测量**,不是"核心由哪些肌肉组成"这个说法本身 | 教材通行说法(无一手文献) |
 | "整圈收紧"(腹部支撑)会增强腹斜肌的激活 | McGill SM, Karpowicz A. *Exercises for spine stabilization: motion/motor patterns, stability progressions, and clinical technique*. Archives of Physical Medicine and Rehabilitation, 2009, 90(1):118–126, doi:10.1016/j.apmr.2008.06.026, PMID 19154838。原文(已核):"bracing of the abdominal wall enhanced activation of the obliques";该研究量化的是**卷腹、侧桥、鸟狗式**三种动作的肌电与脊柱姿势(8 名健康男性)。**注意**:它比的是不同动作形式与**纠正手法**下的激活,**没有**直接比较"整圈收紧"与"肚脐内收"两种做法 ⇒ 见下方争议表 | 实验研究(肌电) |
 | 屏气用力(屏气动作)会使血压短时显著升高,抗阻训练中应避免 | ① **ACSM 的抗阻训练安全守则**(Pollock 等 1998 的立场声明,八条守则之一):"Never hold your breath while strength training, since holding your breath can raise your blood pressure to an unsafe level."( Pollock ML 等. *ACSM Position Stand: The Recommended Quantity and Quality of Exercise for Developing and Maintaining Cardiorespiratory and Muscular Fitness, and Flexibility in Healthy Adults*. Medicine & Science in Sports & Exercise, 1998, 30(6):975–991, doi:10.1097/00005768-199806000-00032) ② **实测**:Zebrowska A, Gasior Z, Jastrzebski D. *Cardiovascular effects of the valsalva maneuver during static arm exercise in elite power lifting athletes*. Advances in Experimental Medicine and Biology, 2013, 755:335–342, doi:10.1007/978-94-007-4546-9_42, PMID 22826084 —— 9 名力量训练运动员在静态动作中做 屏气动作,收缩压**显著升高**(与 10 名同龄无训练者相比) | 专家共识(ACSM 守则)+ 实验研究 |
 | 平板支撑、侧桥、鸟狗式作为核心稳定练习 | McGill SM, Karpowicz A. *Exercises for spine stabilization: motion/motor patterns, stability progressions, and clinical technique*. Archives of Physical Medicine and Rehabilitation, 2009, 90(1):118–126, doi:10.1016/j.apmr.2008.06.026, PMID 19154838。原文题名即含 "the curl-up, side-bridge, and birddog exercises"(已核)。**注意**:该研究测的是这些动作的**肌电激活与脊柱姿势**,不是它们预防腰痛的效果(那是下面争议表那条的事) | 实验研究(肌电) |

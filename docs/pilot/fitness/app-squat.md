@@ -6,7 +6,7 @@
 | 运动类别 | 力量训练 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v2 |
+| 版本 | v3 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -99,8 +99,8 @@
 |---|---|---|
 | 初学者(no RT 经验,或多年未训练)的负荷建议:**8–12 RM**(RM = 重复最大值);训练频率每周 2–3 次 | American College of Sports Medicine. *Progression Models in Resistance Training for Healthy Adults*. Medicine & Science in Sports & Exercise, 2009, 41(3):687–708, doi:10.1249/mss.0b013e3181915670, PMID 19204579(原文已核) | 专家共识 |
 | 限制膝盖前移会增加髋部和腰部的受力 | Fry AC, Smith JC, Schilling BK. *Effect of Knee Position on Hip and Knee Torques During the Barbell Squat*. Journal of Strength and Conditioning Research, 2003, 17(4):629, doi:10.1519/1533-4287(2003)017\<0629:EOKPOH\>2.0.CO;2, PMID 14636100 | 待核验(单项研究) |
-| 膝盖内扣与膝关节损伤风险相关 | 待补 | 待补(注意:多为相关性研究,不宜写成因果) |
-| 负重时憋气会使血压短时显著升高 | 待补 | 待补 |
+| 膝盖内扣与膝关节损伤风险相关 | **这一条要谨慎写**:Räisänen AM, Kulmala T, Parkkari J, et al. *There Is No Relationship Between Lower Extremity Alignment During Unilateral and Bilateral Drop Jumps and the Risk of Knee or Ankle Injury: A Prospective Study*. Journal of Orthopaedic & Sports Physical Therapy, 2020, 50(5):267-274. doi:10.2519/jospt.2020.9247, PMID 32272029。**已核原文摘要**:364 名年轻队伍运动员(187 男、177 女)前瞻随访,**下肢排列(额状面膝投影角)与之后的非接触性膝/踝损伤没有关联**;作者明确提醒“损伤例数少,结果要谨慎解读”(the findings should be interpreted cautiously due to the small number of injuries)。⇒ 所以单元**不能**把“内扣会提高损伤风险”写成事实;正文只讲**动作方向**(膝盖与脚尖同向)是深蹲的常见要领,**损伤风险的说法不进正文** | 前瞻性队列(结论为**无关联**,与常见说法相反) |
+| 负重时憋气会使血压短时显著升高 | Zebrowska A, Gasior Z, Jastrzebski D. *Cardiovascular effects of the valsalva maneuver during static arm exercise in elite power lifting athletes*. Advances in Experimental Medicine and Biology, 2013, 755:335-342. doi:10.1007/978-94-007-4546-9_42, PMID 22826084。**已核**:9 名力量训练运动员在静态动作中做屏气动作,收缩压**显著升高**。另见 ACSM 的抗阻训练安全守则(Pollock 等 1998 立场声明,八条守则之一):“Never hold your breath while strength training, since holding your breath can raise your blood pressure to an unsafe level.” **注意对象**:Zebrowska 测的是**精英力量举运动员**,不是普通锻炼者 | 实验研究 + 专家共识 |
 
 ## 争议
 
@@ -117,7 +117,7 @@
 4. **膝盖内扣的原因与纠正**:归因于"臀部外侧肌肉力量不足"是否过于简化?用弹力带提示的做法是否恰当?
 5. **高血压人群的提示**:措辞是否足够?是否应直接建议高血压人群避免大重量?
 6. **示例中的高脚杯深蹲重量**:4–8 公斤对普通初学者是否合适?
-7. **证据表中的出处**:ACSM 2009 的具体数字、Fry 等 2003 的研究内容,都需要核对原文;另有两条出处待补。
+7. **证据表中的出处**:ACSM 2009 的具体数字、Fry 等 2003 的研究内容,都需要核对原文;另两条已补上出处——**血压那条**(Zebrowska 2013 + ACSM 守则,注意对象是精英力量举运动员)与**膝内扣那条**(Räisänen 2020,结论是**无关联**)。**请特别核对膝内扣那条**:它与流行的说法相反,所以单元的正文**没有**写“内扣会提高损伤风险”,只写动作方向。**这个处理是否恰当**?
 8. **对久坐人群的适用性**:是否需要补充"久坐导致髋屈肌紧张"相关的提示?还是留给场景层单元?
 
 ## 核验记录
