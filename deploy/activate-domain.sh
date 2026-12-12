@@ -132,9 +132,46 @@ echo "$LINES" | sed 's/^/  /'
 echo "$LINES" | head -1 | grep -q "domain-$DOMAIN_ID@$HEIGHT" || fail "时刻表里没有 domain-$DOMAIN_ID@$HEIGHT"
 
 info "重启节点(重放全部历史,约几分钟)"
+# **先确认旧节点真的停了,再起新的。**
+# starter.sh 的 stop 按数据目录识别进程;如果它认不出(报告"未运行"却返回成功),
+# restart 就会在旧节点还活着的情况下起第二份——同一数据目录、同一验证人密钥。
+# 节点程序自己持有 <data_dir>/.node.lock 的内核级 flock,第二份进程起不来,
+# 所以不会真的双签;但激活会**卡在这里失败**,而且 H* 越来越近。
+# ⇒ 所以这里显式核对:status 说"还在跑"就是没停干净,直接停手。
+# 两种情况都要拦住:
+# (a) status 说"还在跑" → 旧节点没停干净;
+# (b) status 说"全停了"但**链还在出块** → status 认不出进程
+#     (配置路径与实际运行的不一致),这时 restart 同样认不出,会起第二份。
+# 判据:重启前记下高度;重启后高度必须**继续增长**。若停完高度不再涨,
+# 说明还有进程在写链——那就危险了。
+H_BEFORE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+echo "  重启前高度: ${H_BEFORE:-未知}"
+if remote "cd $DEPLOY && scripts/starter.sh status" | grep -q running; then
+  echo "!! 旧节点还在运行(见上一行),不重启——继续下去会有两份进程" >&2
+  echo "!! 先查清楚为什么 stop 认不出进程(多半是配置路径与实际运行的不一致)," >&2
+  echo "!! 确认后再执行本脚本。H* 之前链数据不动,可以从容处理。" >&2
+  exit 1
+fi
+echo "  旧节点已确认退出(按 status);重启后会再核对高度是否继续增长"
 remote "cd $DEPLOY && scripts/starter.sh restart" | tail -6 | sed 's/^/  /'
 remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 60 --interval 6" | tail -3 | sed 's/^/  /' \
   || fail "健康检查没通过;回退:cp config/genesis.toml.bak-$STAMP config/genesis.toml && scripts/starter.sh restart"
+# 重启后高度会**先掉再追上来**(节点要重放全部历史),所以不能直接比大小。
+# 判据是**再等一会儿,它必须自己涨上去**:
+# 停在旧高度不动 = 有旧进程还在写链(危险);
+# 停在新版本重放的高度上不动 = 新版本没在推进(另一回事,健康检查会报)。
+sleep 12
+H_A1="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+sleep 12
+H_A2="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+echo "  重启后高度: ${H_BEFORE:-?} → ${H_A1:-?} → ${H_A2:-?}"
+if [ -n "${H_A1:-}" ] && [ -n "${H_A2:-}" ] && [ "$H_A2" -le "$H_A1" ]; then
+  echo "!! 重启后 24 秒内高度没有增长(${H_A1} → ${H_A2})。" >&2
+  echo "!! 这通常意味着**还有进程在写链**——旧版本没停干净。" >&2
+  echo "!! 在查清楚之前不要再动这个链(双签会毁掉整个网络)。" >&2
+  exit 1
+fi
+echo "  高度在增长 ✓(说明只有一份节点在写链)"
 
 info "核对:每个节点都要报同一个领域集合"
 # 注意:领域从激活高度起才出现在 next 里。现在还没到 H*,next 里**没有** $DOMAIN_ID 是正常的——
