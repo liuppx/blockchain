@@ -40,6 +40,9 @@ docs/pilot/base-science/
   biology/     域 5:base-muscle-force · base-energy-stores
 ```
 
+词表里每个领域的 `drafts` 字段写的是**相对 `docs/pilot/` 的路径**
+(域 4 是 `base-science/physics`),所以 `./cmd knowledge` 与 `zx publish` 都能找到。
+
 `zx publish` 是**整个目录一起发**的,而一个目录里的单元属于同一个域,
 所以按域分目录:
 
