@@ -136,18 +136,41 @@ echo "  当前:$CUR"
   # (要等 copy-config 才创建),而两个版本的节点配置里 data_dir 是同一个
   # (/data/zhixing-testnet,链数据不随版本目录移动),所以按当前版本的配置找进程是对的。
   ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
-  # 停完再确认一次:**确认不了就不往下走**。start_node 自己也会按数据目录拒绝启动
-  # (还有节点程序自己的 .node.lock 内核锁兜底),但这里先把话说清楚:
-  # 万一 stop 没能停掉,绝不能继续起新版本(那正是 2026-11-14 那次双签事故的形状)。
-  # starter.sh status 的退出码:**0 = 全部还在跑,1 = 至少有一个停了**(跑着就是问题)。
-  if ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' status; then
-    echo '!! 旧版本节点还在运行,拒绝启动新版本(继续下去会有两份进程)' >&2
+  # 停完再确认一次:**确认不了就不往下走**。
+  #
+  # ⚠ 只看 status 的退出码**不够**:它的退出码是"是否**全部**还在跑",
+  # 而它自己认不出进程时会报"全停了"(退出码 1)——于是这道闸**放行了**,
+  # 新版本顶上去撞上还在跑的旧节点(2026-12-12 那次部署就是这样失败的:
+  # stop 报 not running 并返回成功 → 起新版本 → 端口被占 → 新节点立刻死)。
+  #
+  # 所以加一道**独立于进程识别**的判据:**链还在不在出块**。
+  # 高度在涨 = 还有节点活着 = 停不掉 = 绝不能起新版本。
+  H_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+  sleep 12
+  H_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+  echo "  停后高度: ${H_PRE:-?} → ${H_POST:-?}"
+  if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; then
+    echo '!! 停掉之后链还在出块 —— 旧节点**没停掉**(stop 认不出它们)。' >&2
+    echo '!! 拒绝启动新版本:那会有两份进程争同一个数据目录。' >&2
+    echo '!! 先查清楚为什么 stop 认不出进程(多半是配置路径与实际运行的不一致),' >&2
+    echo '!! 确认后再执行本脚本。链数据没被动,H* 之前可以慢慢处理。' >&2
     exit 1
   fi
-  echo '  旧版本节点已确认退出'
+  echo '  旧节点已确认退出(链不再出块)'
   bash '$TGT/scripts/upgrade.sh' copy-config '$CUR' '$TGT'
   bash '$TGT/scripts/upgrade.sh' post-copy '$CUR' '$TGT'
   bash '$TGT/scripts/starter.sh' start"
+  # 上面这条如果失败(新节点起来就死),当前状态是:
+  #   - 旧节点**可能还在跑**(stop 认不出它们时它会报 not running 并返回成功);
+  #   - 软链接仍指向旧版本(finalize 没做);
+  #   - copy-config 已经把旧版本的节点配置改写成指向新版本目录了。
+  # ⇒ 先看链还在不在出块:
+  #   curl -s http://127.0.0.1:9221/height   # 连看两次,间隔 10 秒
+  #   高度在涨 → 旧节点还活着,**先别再动**。查清为什么 stop 认不出进程
+  #   (多半是节点实际用的 --config 路径与脚本读的不是同一份),或直接
+  #   ssh -p 10022 $HOST 'ps -eo pid,args | grep "[n]ode run"'   # 看进程实际的 --config
+  #   高度没涨 → 旧节点确实停了,新节点起不来,看新版本的日志:
+  #   tail -30 $TGT/logs/n21.log
 
 # 重放时间随链长增长:2026-11-25 在 118 万块上实测超过 6 分钟(原来按 1–2 分钟估,只等了 4 分钟,
 # 健康检查超时退出,留下"进程已是新版、软链接还指着旧版"的半截状态——节点一重启就会跑回旧版本)。
