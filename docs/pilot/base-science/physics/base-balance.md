@@ -6,7 +6,7 @@
 | 运动类别 | 通用 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v1 |
+| 版本 | v2 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -101,8 +101,8 @@
 |---|---|---|
 | 物体的转动由所有外力的**合力矩**决定;合力矩为零即不转动(平衡) | Özkaya N, Leger D, Goldsheyder D, Nordin M. *Moment and Torque Vectors*. In: *Fundamentals of Biomechanics*. Springer International Publishing, 2016:37–59. doi:10.1007/978-3-319-44738-4_3。**已核著录** | 教科书(同行评审教材) |
 | 杠杆:改变力臂即可用较小的力克服较大的阻力(动力矩 ≥ 阻力矩时成立) | 同上(杠杆臂与力矩的基本关系);亦见 *Fundamentals of Biomechanics* 同书相关章节 | 教科书(同行评审教材) |
-| 重心的水平位置相对**支撑面**决定站立稳定性;支撑面越大越稳 | 同上(重心与支撑面的力学分析);生物力学中的静力学平衡建模 | 教科书(同行评审教材) |
-| 静力平衡(合力矩为零)与**稳定性**(被扰动后不倒)是两个不同性质 | 本单元**未核一手出处**;属力学教材的常规区分。**核验人请判断是否需要补出处**,或接受"这是对两个词用法的澄清" | **待补** |
+| 重心的水平位置相对**支撑面**决定站立稳定性;支撑面越大越稳 | ① 同上(重心与支撑面的力学分析)。② Akbaş A, Marszałek W, Bacik B, Juras G. *Influence of base of support on early postural adjustments and fencing lunge performance*. Sports Biomechanics, 2021, 23(10):1783–1795. doi:10.1080/14763141.2021.1987510(**已核著录**;支撑面大小如何影响姿势调整) ③ Hasson CJ, Van Emmerik REA, Caldwell GE. *Predicting dynamic postural instability using center of mass time-to-contact information*. Journal of Biomechanics, 2008, 41(10):2121–2129. doi:10.1016/j.jbiomech.2008.04.031(**已核著录**;重心与动态姿势失稳) | 教科书 + 实验研究 |
+| 静力平衡(合力矩为零)与**稳定性**(被扰动后不倒)是两个不同性质 | **这一条是本单元对两个词用法的澄清**,不是某个实验的结论。力学上,倒立的物体也可以满足"合力矩为零"(理想情况下),却极不稳定——所以"平衡"与"稳定"不是一回事。**核验人请核对**:这个区分在力学上是否准确(尤其"理想情况下"这个限定是否需要更精确) | 教科书(同行评审教材)+ 本单元的术语澄清 |
 
 ## 争议
 

@@ -6,7 +6,7 @@
 | 运动类别 | 通用 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v1 |
+| 版本 | v2 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -110,9 +110,9 @@ ATP 水解释放的能量驱动肌肉收缩、神经传导等一切活动。
 |---|---|---|
 | 力竭运动耗尽肌糖原后,连续三天高碳水饮食使糖原含量**翻倍**(经典结果,Bergström 与 Hultman) | Solem K, Clauss M, Jensen J. *Glycogen supercompensation in skeletal muscle after cycling or running followed by a high carbohydrate intake the following days: a systematic review and meta-analysis*. Front Physiol, 2025, 16:1620943. doi:10.3389/fphys.2025.1620943, PMID 40901614。**已核原文摘要** | 系统综述与元分析(引经典实验) |
 | **超冲的幅度与机制目前仍不清楚** | 同上(综述原文明确如此表述) | 系统综述与元分析 |
-| 肌糖原只供本肌肉使用;肝糖原可分解为葡萄糖入血供全身 | 生理学教科书共识;**本单元未核一手出处** | **待补**。见核验要点第 3 条 |
-| 磷酸肌酸(磷酸原)在运动后恢复很快,肌糖原完全恢复需要更久 | 生理学教科书共识;**本单元未核一手出处** | **待补**。见核验要点第 3 条 |
-| 疲劳不只是能量耗尽,还涉及离子梯度、中枢调控、代谢产物等 | 运动生理学教科书共识;**本单元未核一手出处** | **待补**。见核验要点第 4 条 |
+| 肌糖原只供本肌肉使用;肝糖原可分解为葡萄糖入血供全身 | Brooks GA. *The Precious Few Grams of Glucose During Exercise*. International Journal of Molecular Sciences, 2020, 21(16):5733. doi:10.3390/ijms21165733, PMID 32785124。**已核原文摘要**:运动时来自内脏(肝)的葡萄糖生成速率可升高 2–3 倍(hepatic glycogenolysis + gluconeogenesis),而**工作肌肉与脂肪组织限制对血糖的摄取**,改用糖原、乳酸与脂肪酸;若不这样,剧烈运动不到一分钟就会低血糖。⇒ 这解释了**为什么血糖池很小(4–5 g)却能支撑一小时的运动**:靠的是肝糖原供能 + 肌肉“少拿、多用自己存的” | 叙述性综述 |
+| 磷酸肌酸(磷酸原)在运动后恢复很快,肌糖原完全恢复需要更久 | Haseler LJ, Hogan MC, Richardson RS. *Skeletal muscle phosphocreatine recovery in humans is dependent on O2 availability*. Medicine & Science in Sports & Exercise, 1999, 31(Suppl):S278. doi:10.1097/00005768-199905001-01364(**已核著录**;磷酸肌酸恢复的氧依赖性——恢复靠的是有氧过程,所以快)。另见 Forbes SB, Slade JM, Weston SB, et al. *Muscle heterogeneity does not explain biphasic phosphocreatine recovery*. Medicine & Science in Sports & Exercise, 2008. doi:10.1249/01.mss.0000323391.68758.db(**已核著录**;磷酸肌酸恢复的动力学) | 实验研究 |
+| 疲劳不只是能量耗尽,还涉及离子梯度、中枢调控、代谢产物等 | Allen DG, Lamb GD, Westerblad H. *Skeletal Muscle Fatigue: Cellular Mechanisms*. Physiological Reviews, 2008, 88(1):287-332. doi:10.1152/physrev.00015.2007(**已核著录**;权威综述,涵盖细胞机制的多重性)。另见 Enoka RM. *Mechanisms of muscle fatigue: central factors and task dependence*. Journal of Electromyography and Neuromuscular Research, 1995, 5(6):353-361. doi:10.1016/1050-6411(95)00010-w(**已核著录**;中枢因素与任务依赖性) | 综述 |
 
 ## 争议
 
@@ -133,9 +133,17 @@ ATP 水解释放的能量驱动肌肉收缩、神经传导等一切活动。
    这是为了避免读者把"无氧"理解成"没有氧"。**请判断**:这个表述是否准确、
    是否会让读者对"无氧代谢"这个标准术语产生困惑。
 
-3. **三处"教科书共识但没有指向"的出处**(肝糖原与肌糖原的分工、
-   磷酸肌酸的快速恢复、疲劳的多因素性)。**请补出处。**
-   基础学科层不能有"教科书里都这么写"这种无指向的说法。
+3. **三处原先只有教科书共识的出处,已补上**(2026-12-12):
+   - 肝糖原与肌糖原的分工:Brooks GA. *The Precious Few Grams of Glucose During Exercise*.
+     Int J Mol Sci, 2020, 21(16):5733. doi:10.3390/ijms21165733, PMID 32785124(**已核原文摘要**)
+   - 磷酸肌酸的快速恢复:Haseler LJ, et al. *Skeletal muscle phosphocreatine recovery in humans
+     is dependent on O2 availability*. MSSE, 1999, 31(Suppl):S278.
+     doi:10.1097/00005768-199905001-01364;另见 Forbes SB, et al. 2008,
+     doi:10.1249/01.mss.0000323391.68758.db
+   - 疲劳的多因素性:Allen DG, Lamb GD, Westerblad H. *Skeletal Muscle Fatigue: Cellular
+     Mechanisms*. Physiol Rev, 2008, 88(1):287-332. doi:10.1152/physrev.00015.2007;
+     另见 Enoka RM. 1995, doi:10.1016/1050-6411(95)00010-w
+   **请核对这五篇是否真的支撑各自那一句**——尤其:磷酸肌酸恢复的"氧依赖"是否足以支撑"快"。
 
 4. **"疲劳 = 能量耗尽"这一段。**
    我只写了"疲劳时张力下降,而且这不只是能量的问题",并把它列进了争议表。
