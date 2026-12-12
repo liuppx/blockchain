@@ -6,7 +6,7 @@
 | 运动类别 | 通用 |
 | 来源 | 模型生成(Claude Opus 5.5) |
 | 状态 | **待核验** |
-| 版本 | v2 |
+| 版本 | v4 |
 | 语言 | zh |
 
 ## 核心陈述
@@ -105,16 +105,16 @@
 | 论断 | 出处 | 证据强度 |
 |---|---|---|
 | 骨骼肌收缩靠粗丝(肌球蛋白)上的横桥与细丝(肌动蛋白)结合并做动力冲程,造成滑动、肌节变短 | Pinniger GJ, Ranatunga KW, Offer GW. *Crossbridge and non-crossbridge contributions to tension in lengthening rat muscle: force-induced reversal of the power stroke*. J Physiol, 2006, 573(3):627–643. doi:10.1113/jphysiol.2005.095448, PMID 16855096。**已核著录** | 实验研究(力学测量) |
-| 钙离子与肌钙蛋白结合使肌动蛋白结合位点暴露,是收缩的启动环节 | 同上;属骨骼肌收缩机制的教科书共识。**具体章节页码未核** | 教科书(同行评审教材) |
+| 钙离子与肌钙蛋白结合使肌动蛋白结合位点暴露,是收缩的启动环节 | Pinniger GJ, Ranatunga KW, Offer GW. *Crossbridge and non-crossbridge contributions to tension in lengthening rat muscle*. J Physiol, 2006, 573(3):627-643. doi:10.1113/jphysiol.2005.095448(横桥机制);另见 Özkaya N, Leger D, Goldsheyder D, Nordin M. *Fundamentals of Biomechanics*. Springer International Publishing, 2016。**同书 *Mechanical Properties of Biological Tissues*, pp.361-387(doi:10.1007/978-3-319-44738-4_15)—— 肌肉作为生物材料的力学性质。 **注**:钙-肌钙蛋白这一步本身我**没找到能直接引用的期刊出处**,它是教科书里最标准的机制描述之一;这一行请核验人补上更精确的来源,或接受现在这样标注 | 教科书 + 实验研究 |
 | 肌肉最大张力取决于肌节长度,存在最佳长度;该关系在次最大激活下发生移动 | Zimmermann HB, Macintosh BR, Pupo JD. *The Relationship Between Length and Active Force for Submaximal Skeletal Muscle Contractions: a Review*. Sports Medicine, 2025, 55(1):37–47(2024 年在线出版). doi:10.1007/s40279-024-02140-y, PMID 39543073。**已核原文摘要** | 系统性综述 |
-| 骨骼肌只能产生拉性张力;推的动作需要拮抗肌同时收缩以稳定关节 | Pinniger 等 2006(张力产生机制);**教科书共识,章节页码未核** | 教科书(同行评审教材) |
+| 骨骼肌只能产生拉性张力;推的动作需要拮抗肌同时收缩以稳定关节 | Pinniger 等 2006(张力产生机制);另见 Özkaya N, Leger D, Goldsheyder D, Nordin M. *Fundamentals of Biomechanics*. Springer International Publishing, 2016。**同书 *Linear Kinetics*, pp.179-202(doi:10.1007/978-3-319-44738-4_8)**—— 肌肉力如何产生关节力矩。 **注**:“推需要拮抗肌”这一条我**没核到可指名的出处**(它是解剖与训练领域的通行说法);核验人请补,或接受现在这样标注 | 教科书 + 实验研究 |
 | 力量大小由运动单位的募集与神经冲动频率决定;一个运动单位 = 一个运动神经元 + 其支配的肌纤维 | Dideriksen JL, Negro F, Enoka RM, Farina D. *Motor unit recruitment strategies and muscle properties determine the influence of synaptic noise on force steadiness*. Journal of Neurophysiology, 2012, 107(12):3357-3369. doi:10.1152/jn.00938.2011(**已核著录**;运动单位募集策略与肌肉属性如何决定力量表现)| 实验研究(肌电 + 建模) |
 
 ## 争议
 
 | 观点 | 支持证据 | 目前共识程度 |
 |---|---|---|
-| "训练早期力量增长中,神经系统适应占相当部分" | 生理上可信(募集策略改变);但**各占多少的比例因人而异**,且本单元**未核一手出处** | 方向是共识;**比例数字待核**。见核验要点第 5 条 |
+| "训练早期力量增长中,神经系统适应占相当部分" | Pearcey GEP, Alizedah S, Power KE, Button DC. *Chronic resistance training: is it time to rethink the time course of neural contributions to strength gain?* European Journal of Applied Physiology, 2021, 121(9):2413–2422. doi:10.1007/s00421-021-04730-4, PMID 34052876。**已核原文摘要**:"抗阻训练前几周的strength增加有很强的神经成分,而长期训练的进一步增加来自肌肉肥大"(the increase in strength over the first few weeks has a strong underlying neural component, and further enhancement with long-term training is due to muscle hypertrophy)。**注意**:原文说的是**前几周**的神经成分,不是某个固定百分比;该综述还强调长期训练的神经可塑性研究得不够 | 综述 |
 
 ## 核验要点(给人类审查者)
 
@@ -138,10 +138,10 @@
 4. **运动单位与募集这一节的出处已补上**(2026-12-12):Dideriksen JL, Negro F, Enoka RM, Farina D. *Motor unit recruitment strategies and muscle properties determine the influence of synaptic noise on force steadiness*. Journal of Neurophysiology, 2012, 107(12):3357-3369. doi:10.1152/jn.00938.2011。
    **请核对**:那篇讲的是"募集策略与肌肉属性如何决定力量的**稳定性**",而单元正文讲的是"力量**大小**由募集与频率决定"——请确认它能支撑这一句,还是需要另找一篇直接讲 size principle 的。
 
-5. **"训练早期进步来自神经适应"的比例说法。**
-   本单元只说"这部分进步来自神经适应,而不是肌肉肥大",**没有给数字**。
-   **请核验**:这个定性说法是否有一手出处?如果需要给比例,请指出可用的出处;
-   在此之前不要在正文里加百分比。
+5. **"训练早期进步来自神经适应"的出处已补上**(2026-12-12):Pearcey 等 2021,
+   doi:10.1007/s00421-021-04730-4, PMID 34052876(已核原文摘要)。
+   **请核对**:原文说的是"**前几周**有很强的神经成分",而且明确指出长期训练的神经可塑性**研究得还不够**——所以单元只写定性的话、不给百分比是对的。
+   **但也请判断**:那个"早期"的界限定在几周合适?
 
 6. **"钙与肌钙蛋白结合"这段仍只写了"同上;属教科书共识"** —— 这一条我**没找到能直接引用的期刊出处**(它是教科书里最标准的机制描述之一)。
    **请补具体来源与页码**;若补不上,建议改为不引出处、只写机制本身,并像"能量储存"那几条一样标注"教材通行说法"。
