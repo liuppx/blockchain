@@ -48,20 +48,25 @@ fail() { log "ERROR: $*" >&2; exit 1; }
 pid_file() { printf '%s/n%s.pid' "$RUN_DIR" "$1"; }
 node_cfg() { printf '%s/node%s.toml' "$CONFIG_DIR" "$1"; }
 
-# 配置文件里的 data_dir,解析为真实路径
+# 把一个路径归一成"同一字符串"的规范形式:解析父目录的符号链接,末段原样接上。
+# **不依赖目标存在** —— readlink -f 对不存在的路径只解析到父目录,那样两边会算出
+# 不同的字符串,于是进程认不出来(stop 报"未运行"却返回成功,2026-12-12 的实际失败)。
+# 所以这里分成两步:父目录用 readlink -f 解析,末段用 basename 接回去。
+normalize_path() {
+  local p="$1" base leaf rb
+  [[ -n "$p" ]] || return 1
+  base="$(dirname "$p")"; leaf="$(basename "$p")"
+  rb="$(readlink -f "$base" 2>/dev/null)" || rb=""
+  if [[ -n "$rb" ]]; then printf '%s/%s' "$rb" "$leaf"; else printf '%s' "$p"; fi
+}
+
+# 配置文件里的 data_dir,归一成规范形式
 cfg_data_dir() {
   local cfg="$1" d
   d="$(sed -n 's/^data_dir[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$cfg" 2>/dev/null | head -1)"
   [[ -n "$d" ]] || return 1
   if [[ "$d" != /* ]]; then d="$(dirname "$cfg")/$d"; fi
-  # 解析成真实路径,这样"经软链接启动的进程"与"从真实路径执行的脚本"得到同一个字符串。
-  # `readlink -f` 对**还不存在**的末段只解析到它的父目录,所以这里分两步:
-  # 先把父目录解析成真实路径,再把末段接回去。两边得到同一个字符串。
-  local base leaf
-  base="$(dirname "$d")"; leaf="$(basename "$d")"
-  local rb
-  rb="$(readlink -f "$base" 2>/dev/null)" || rb=""
-  if [[ -n "$rb" ]]; then printf '%s/%s' "$rb" "$leaf"; else printf '%s' "$d"; fi
+  normalize_path "$d"
 }
 
 # 进程的 --config 参数(解析为真实路径);不是 `node run --config X` 的进程返回失败
@@ -73,7 +78,8 @@ proc_config() {
   [[ "$(basename "${args[0]}")" == node && "${args[1]}" == run ]] || return 1
   for ((i = 2; i < ${#args[@]} - 1; i++)); do
     if [[ "${args[$i]}" == --config ]]; then
-      readlink -f "${args[$((i+1))]}" 2>/dev/null || printf '%s' "${args[$((i+1))]}"
+      # 用与脚本侧**同一个**归一函数,两边才可能得到同一个字符串
+      normalize_path "${args[$((i+1))]}"
       return 0
     fi
   done
@@ -83,6 +89,8 @@ proc_config() {
 # 所有正在使用某数据目录的节点进程 PID(无论从哪个目录、经什么路径启动)
 pids_using_data_dir() {
   local want="$1" p cfg dd
+  # want 也归一一次:调用方给的可能是未归一的路径
+  want="$(normalize_path "$want")"
   for p in /proc/[0-9]*; do
     p="${p#/proc/}"
     cfg="$(proc_config "$p")" || continue
@@ -204,15 +212,40 @@ wait_exit() { # pid seconds
   ! kill -0 "$pid" 2>/dev/null
 }
 
+# 全系统里有没有任何 `node run --config X` 进程(不匹配 data_dir,只看"是不是节点")
+any_node_process() {
+  local p args=() i
+  for p in /proc/[0-9]*; do
+    p="${p#/proc/}"
+    [[ -r "/proc/$p/cmdline" ]] || continue
+    mapfile -d '' -t args < "/proc/$p/cmdline" 2>/dev/null || continue
+    [[ ${#args[@]} -ge 4 ]] || continue
+    [[ "$(basename "${args[0]}")" == node && "${args[1]}" == run ]] || continue
+    return 0
+  done
+  return 1
+}
+
 stop_node() {
   local id="$1" dd pids pid rc=0
   dd="$(node_data_dir "$id")"
   # 以"谁在用这个数据目录"为准,而不是 PID 文件:经软链接、其他版本目录启动的同一节点都会被找到
   pids="$(pids_using_data_dir "$dd")"
   if [[ -z "$pids" ]]; then
+    # ⚠ "没匹配上"不等于"没在跑"。若系统里**一个 node run 进程都没看见**,
+    # 那多半是脚本认不出它们(配置路径对不上 / data_dir 读不出),
+    # 这时**不能**报"未运行"并返回成功——2026-12-12 的部署就是这样:
+    # stop 假成功 → 起新版本 → 撞端口 → 新节点起来就死。
+    # 这种情况返回非零,让调用方停下来查。
+    if any_node_process; then
+      rm -f "$(pid_file "$id")"
+      log "n$id not running (但系统里有别的 node run 进程——本节点不在其中)"
+      return 0
+    fi
     rm -f "$(pid_file "$id")"
-    log "n$id not running"
-    return 0
+    log "ERROR: n$id: 认不出任何 node run 进程,无法确认它已停止(可能配置路径与实际运行的不一致)"
+    log "  跑 scripts/starter.sh diagnose 看差在哪;在查清楚之前不要起新版本"
+    return 1
   fi
   for pid in $pids; do
     log "n$id: SIGTERM pid $pid"
@@ -243,12 +276,19 @@ do_stop() {
 }
 
 do_status() {
-  local id dd pids rc=0
+  local id dd pids rc=0 any=0
   for id in $NODES; do
     dd="$(node_data_dir "$id")"
     pids="$(pids_using_data_dir "$dd" | tr '\n' ' ')"
-    if [[ -n "${pids// /}" ]]; then echo "n$id running (pid ${pids% })"; else echo "n$id stopped"; rc=1; fi
+    if [[ -n "${pids// /}" ]]; then echo "n$id running (pid ${pids% })"; any=1
+    else echo "n$id stopped"; rc=1; fi
   done
+  # 一个 node run 进程都没看见 → 不是"停了",是**认不出**。用退出码 2 与"停了"(1)区分开。
+  if [[ "$rc" = 1 ]] && ! any_node_process; then
+    echo "!! 认不出任何 node run 进程——这不代表它们停了,只代表脚本没认出它们。"
+    echo "!! 跑 scripts/starter.sh diagnose 看差在哪。"
+    return 2
+  fi
   return "$rc"
 }
 
