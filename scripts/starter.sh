@@ -92,6 +92,51 @@ pids_using_data_dir() {
   return 0
 }
 
+# 诊断:为什么 status 认不出节点。
+# status 只说"停了",不说"没找到进程"还是"找到了但 data_dir 对不上"——
+# 这两种原因要查的地方完全不同,这里把它们摊开。
+diagnose() {
+  local want id p cfg raw dd mism=0 seen=0
+  for id in $NODES; do
+    want="$(node_data_dir "$id")" || continue
+    echo "n$id  脚本读到的 data_dir: $want"
+  done
+  echo
+  for p in /proc/[0-9]*; do
+    p="${p#/proc/}"
+    # 原始的 --config 参数(不解析),看它到底指向哪
+    raw=""
+    local args=() i
+    [[ -r "/proc/$p/cmdline" ]] || continue
+    mapfile -d '' -t args < "/proc/$p/cmdline" 2>/dev/null || continue
+    [[ ${#args[@]} -ge 4 ]] || continue
+    [[ "$(basename "${args[0]}")" == node && "${args[1]}" == run ]] || continue
+    for ((i = 2; i < ${#args[@]} - 1; i++)); do
+      if [[ "${args[$i]}" == --config ]]; then raw="${args[$((i+1))]}"; break; fi
+    done
+    [[ -n "$raw" ]] || continue
+    cfg="$(proc_config "$p")" || continue
+    dd="$(cfg_data_dir "$cfg")" || { echo "  pid $p --config $raw  → 读不出 data_dir"; continue; }
+    seen=$((seen + 1))
+    echo "  pid $p  --config 原始值: $raw"
+    echo "            解析成: $cfg"
+    echo "            算出 data_dir: $dd"
+    for id in $NODES; do
+      want="$(node_data_dir "$id")" || continue
+      if [[ "$dd" == "$want" ]]; then
+        echo "            ⇒ 与 n$id 相同 ✓"
+      else
+        echo "            ⇒ 与 n$id 不同(n$id 是 $want)"
+        mism=$((mism + 1))
+      fi
+    done
+  done
+  echo
+  echo "看见 $seen 个 node run 进程,其中 $mism 个 data_dir 与脚本读到的不一致。"
+  echo "(不一致 ⇒ status 会报"停了",但进程其实活着)"
+  return 0
+}
+
 node_data_dir() {
   local cfg; cfg="$(node_cfg "$1")"
   [[ -f "$cfg" ]] || fail "missing config $cfg"
@@ -212,6 +257,7 @@ case "$ACTION" in
   stop) do_stop ;;
   restart) do_stop && do_start ;;
   status) do_status ;;
+  diagnose) diagnose ;;
   -h|--help) echo "Usage: $0 [start|stop|restart|status]"; exit 0 ;;
   *) echo "Usage: $0 [start|stop|restart|status]" >&2; exit 2 ;;
 esac
