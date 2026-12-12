@@ -99,6 +99,26 @@ ssh -p 10022 root@221.130.30.75 "bash $TGT/scripts/starter.sh stop \
   && bash $CUR/scripts/starter.sh start"
 ```
 
+## 好消息:这条路径已经在本地链上跑通了(2026-12-12)
+
+在一条本地链(域 1–6)上完整验证过:
+
+```
+1. 发布物理 3 个 + 生物 2 个        → #1..#5
+2. 造一个**域 2** 的单元,依据**域 4** 的 #2(力矩) → #6 接受了这个跨域依据
+3. 两位核验人核 #2 → #2 自身 6000、确立
+4. 两位核验人核 #6 → #6 自身 6000
+5. 再把 #2 判一位「需修改」→ #2 掉到 1000
+
+    #2 passes=1 needs=1 self=1000 effective=1000 bottleneck=None
+    #6 passes=2 needs=0 self=6000 effective=1000 bottleneck={'unit':'2','version':'1'}
+```
+
+**#6 的有效可信度跟着 #2 一起掉到 1000,bottleneck 指向另一个域里的 #2。**
+⇒ 跨域「依据」成立、可信度跨域传递、bottleneck 能指出跨域卡点——三件事都证实了。
+
+详见 [`BASE-SCIENCE-ACTIVATION-PLAN-2026-12-12.md`](BASE-SCIENCE-ACTIVATION-PLAN-2026-12-12.md) 第四节。
+
 ## 之后的顺序(激活基础学科域)
 
 部署完成后,按
@@ -109,12 +129,17 @@ ssh -p 10022 root@221.130.30.75 "bash $TGT/scripts/starter.sh stop \
 → 都确立后,再改领域 2 的引用(第一次跨领域引用)
 ```
 
-**激活域 4 的命令**:
+**激活域 4 的命令**(高度按当时的高度重算,下面是 2026-12-12 的数):
 ```sh
-H=$(( $(curl -s https://blockchain.yeying.pub/rpc/height | tr -dc 0-9) + 3600 ))
-H=$(( (H / 100 + 1) * 100 ))     # 取整百
+H=$(curl -s https://blockchain.yeying.pub/rpc/height | tr -dc 0-9)
+H=$(( (H + 7200) / 100 * 100 + 100 ))    # 领先 7200 块(约 2.5 小时)、取整百
 bash deploy/activate-domain.sh --id 4 --height $H --dry-run   # 先看
 bash deploy/activate-domain.sh --id 4 --height $H             # 确认后执行
 ```
 
-**域 5 要错开至少 1000 块**,别和域 4 同时激活。
+**域 5 要错开至少 1000 块**(2026-12-12 当时的数:域 4 = 2404200,域 5 = 2405150),
+别和域 4 同时激活——同一高度激活两个域会让排查变难。
+
+> **两条命令都被环境的权限策略挡着**:`deploy-nodes.sh` 判为 "Production Deploy",
+> `activate-domain.sh --dry-run` 判为 "Blind Apply",都没有弹出可批准的提示。
+> 所以这两步**还没有执行**。
