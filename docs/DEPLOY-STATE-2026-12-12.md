@@ -35,47 +35,55 @@
 **⇒ 危险没有发生**:节点程序自己持有 `<data_dir>/.node.lock` 的**内核级独占锁**,
 同一数据目录的第二份进程**根本起不来**。所以没有双签,链没有分叉。
 
-## 三、为什么 `stop` 认不出(还没定位)
+## 三、为什么 `stop` 认不出(已缩小到一步)
 
 `starter.sh` 认进程靠扫 `/proc/*/cmdline`,找 `node run --config X`,
 读 X 里的 `data_dir`,解析成真实路径再比较。
 
 **已排除的可能**:
-- `data_dir` 的值:两个版本都是 `/data/zhixing-testnet/n2{1..4}`,`copy-config` 不改它;
+- `data_dir` 的值:两个版本都是 `/data/zhixing-testnet/n2{1..4}`,`copy-config` 只改
+  `$TARGET/config` 里的文件、不动 `data_dir`;
 - 配置文件的路径:节点进程的 `--config` 参数是启动时定死的,指向旧版本目录,
-  那份文件还在(只是内容被 `copy-config` 改写过);
-- 旧版脚本有没有这个修复:`d116584` 的 `starter.sh` **有** `pids_using_data_dir`(6 处)与 `.node.lock`(2 处)。
+  那份文件还在(`copy-config` 只写 `$TARGET/config`);
+- 旧版脚本有没有这个修复:`d116584` 的 `starter.sh` **有** `pids_using_data_dir`(6 处)与 `.node.lock`(2 处);
+- **"进程是用软链接路径起的"这个假设** —— 本地用 Python 逐字复现了识别逻辑验证过:
+  进程用真实路径起、**或用软链接路径起,都能匹配上**。所以它不是原因。
 
-**还没查的**:节点进程命令行里 `--config` 的**实际值**。
-这是唯一能确定答案的东西,需要服务器上看:
+**还剩两种可能,一次就能分辨**:
+1. 进程命令行里 `--config` 的**实际值**与脚本读的那份不是同一个文件;
+2. 进程 `--config` 指向的那个文件**已经不存在**(readlink -f 失败 → 读不出 data_dir
+   → 认不出)。
+
+### 怎么查:新增的 `diagnose` 子命令
 
 ```sh
-ssh -p 10022 root@221.130.30.75 'ps -eo pid,args | grep "[n]ode run"'
+bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
 ```
 
-把输出的 `--config` 路径,与
-`/opt/deploy/zhixing-testnet-service-v0.1.8-d116584/config/node21.toml` 对一下,
-就知道差在哪。
+它把每个 `node run --config X` 进程的 PID、`--config` 的**原始值**与解析后的值、
+从该配置算出的 `data_dir`、与脚本自己算出的 `data_dir` 的对比都打出来,
+并在末尾给出"看见 N 个进程、其中 M 个 data_dir 不一致"。
+
+**看这一行就能分辨上面两种可能**:
+`--config 原始值` 指向哪儿、那个文件在不在、`data_dir` 算出来是多少、
+和脚本读到的是不是同一个字符串。
 
 ## 四、接着怎么做
 
-### 第一步:查清 `--config` 的实际路径(只读)
+### 第一步:跑 diagnose(只读)
 
 ```sh
-ssh -p 10022 root@221.130.30.75 'ps -eo pid,args | grep "[n]ode run"'
+bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
 ```
 
-### 第二步:按查到的原因修 `starter.sh`
+### 第二步:按 diagnose 的输出修 `starter.sh`
 
-**最可能的情况**:节点是用**软链接路径** `/opt/deploy/zhixing-testnet/scripts/starter.sh`
-起的,所以进程的 `--config` 是 `/opt/deploy/zhixing-testnet/config/node21.toml`。
-而 `proc_config` 会 `readlink -f` 把它解析成真实路径 → 应该没问题……
-但如果 `readlink -f` 因为某种原因失败,`cfg_data_dir` 拿到的就是**字面路径**,
-与脚本读到的**真实路径**对不上 → 认不出。
+大概率是 `proc_config` 里那个 `readlink -f` 失败时**退化成了字面路径**
+(`readlink -f "${args[$((i+1))]}" 2>/dev/null || printf '%s' "${args[$((i+1))]}"`),
+于是 `cfg_data_dir` 拿到的是字面路径,与脚本读到的真实路径对不上。
 
-**修法**:`cfg_data_dir` 已经是"两步解析"(先解析父目录再接末段);
-若仍不行,就让 `pids_using_data_dir` **两边都做同样的归一**
-(把 `want` 也用同一个函数算一遍),而不是假定它已经是真实路径。
+**修法**:`pids_using_data_dir` 里**两边都做同样的归一**
+(`want` 也用 `cfg_data_dir` 的两步解析算一遍),而不是假定它已经是真实路径。
 
 ### 第三步:重新部署
 
