@@ -137,22 +137,23 @@ info "重启节点(重放全部历史,约几分钟)"
 # restart 就会在旧节点还活着的情况下起第二份——同一数据目录、同一验证人密钥。
 # 节点程序自己持有 <data_dir>/.node.lock 的内核级 flock,第二份进程起不来,
 # 所以不会真的双签;但激活会**卡在这里失败**,而且 H* 越来越近。
-# ⇒ 所以这里显式核对:status 说"还在跑"就是没停干净,直接停手。
-# 两种情况都要拦住:
-# (a) status 说"还在跑" → 旧节点没停干净;
-# (b) status 说"全停了"但**链还在出块** → status 认不出进程
-#     (配置路径与实际运行的不一致),这时 restart 同样认不出,会起第二份。
-# 判据:重启前记下高度;重启后高度必须**继续增长**。若停完高度不再涨,
-# 说明还有进程在写链——那就危险了。
-H_BEFORE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
-echo "  重启前高度: ${H_BEFORE:-未知}"
-if remote "cd $DEPLOY && scripts/starter.sh status" | grep -q running; then
-  echo "!! 旧节点还在运行(见上一行),不重启——继续下去会有两份进程" >&2
-  echo "!! 先查清楚为什么 stop 认不出进程(多半是配置路径与实际运行的不一致)," >&2
+# ⇒ 判据不能依赖 status 能不能认出进程(status 认不出时报的是"stopped",
+#   于是"没匹配上"被当成"停干净了" → 继续 restart → 起第二份进程。
+#   2026-12-12 的部署失败就是被"status 说停了、其实还在跑"骗过去的。)
+# ⇒ 所以用一道**独立于进程识别**的判据:**链还在不在出块**。
+#   高度在涨 = 还有节点活着 = 停不掉 = 绝不能重启。
+H_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+sleep 12
+H_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+echo "  停后高度: ${H_PRE:-?} → ${H_POST:-?}"
+if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; then
+  echo "!! 停掉之后链还在出块 —— 旧节点**没停掉**(stop 认不出它们)。" >&2
+  echo "!! 拒绝重启:那会有两份进程争同一个数据目录。" >&2
+  echo "!! 先查清楚为什么 stop 认不出进程(跑 scripts/starter.sh diagnose)," >&2
   echo "!! 确认后再执行本脚本。H* 之前链数据不动,可以从容处理。" >&2
   exit 1
 fi
-echo "  旧节点已确认退出(按 status);重启后会再核对高度是否继续增长"
+echo "  旧节点已确认退出(链不再出块)"
 remote "cd $DEPLOY && scripts/starter.sh restart" | tail -6 | sed 's/^/  /'
 remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 60 --interval 6" | tail -3 | sed 's/^/  /' \
   || fail "健康检查没通过;回退:cp config/genesis.toml.bak-$STAMP config/genesis.toml && scripts/starter.sh restart"

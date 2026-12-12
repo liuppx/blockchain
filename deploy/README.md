@@ -67,8 +67,13 @@ CUR=/opt/deploy/zhixing-testnet-service-v<旧>; TGT=/opt/deploy/zhixing-testnet-
 cd /opt/package && sha256sum -c <包>.sha256sum && tar -xzf <包> -C /opt/deploy/
 bash $TGT/scripts/upgrade.sh prepare $CUR $TGT
 # **用 $TGT 的 starter.sh 停**,不是 $CUR 的。原因见下面「停旧版本要用新脚本」一节。
-ZHIXING_CONFIG_DIR=$CUR/config bash $TGT/scripts/starter.sh stop   # 必须返回 0(确认已退出)
-ZHIXING_CONFIG_DIR=$CUR/config bash $TGT/scripts/starter.sh status  # 必须返回 1(确认全停了);返回 0 就是还在跑,停手
+# stop 必须返回 0(确认已退出)。**返回非 0 = 脚本认不出那些进程**,停手查清楚再继续。
+ZHIXING_CONFIG_DIR=$CUR/config bash $TGT/scripts/starter.sh stop
+# 再用一道**独立于进程识别**的判据确认:停完链还在不在出块。
+# (status 的退出码 0=全部在跑 / 1=至少一个停了 / **2=认不出任何 node run 进程**)
+H1=$(curl -s http://127.0.0.1:9221/height); sleep 12
+H2=$(curl -s http://127.0.0.1:9221/height)
+[ "$H2" -le "$H1" ] || { echo "停完链还在出块,旧节点没停掉,别往下走"; exit 1; }
 bash $TGT/scripts/upgrade.sh copy-config $CUR $TGT        # 迁移 config/,改写节点配置里的版本目录路径
 bash $TGT/scripts/upgrade.sh post-copy $CUR $TGT
 bash $TGT/scripts/starter.sh start
@@ -79,6 +84,26 @@ bash /opt/deploy/zhixing-testnet/scripts/test.sh --suite smoke
 ```
 
 回退:同样的步骤反过来(停新版本 → `copy-config $TGT $CUR` → 启旧版本 → 切回软链接)。
+
+### 退出码约定:「认不出」不等于「停了」
+
+`starter.sh` 的 `status` 与 `stop` 都要区分两件事:
+
+| 退出码 | 含义 |
+|---|---|
+| `status` 0 | 全部节点在跑 |
+| `status` 1 | 至少有一个停了 |
+| `status` **2** | **认不出任何 `node run` 进程**——这**不等于**"停了",只等于"脚本没认出它们" |
+| `stop` 非 0 | 停不掉,或认不出。**在查清楚之前不要起新版本** |
+
+2026-12-12 的一次部署失败就是被这个混淆骗过去的:`stop` 认不出旧节点、
+报"未运行"并**返回成功** → 流程继续 → 起新版本 → 旧节点占着端口 →
+新节点起来就死。(没有双签:节点程序持有 `<data_dir>/.node.lock` 的内核级 flock,
+同一数据目录的第二份进程起不来。)
+
+**查根因**:`bash $TGT/scripts/starter.sh diagnose`
+——它把每个进程的 `--config` 原始值、解析后的值、算出的 `data_dir`、
+与脚本自己算的是不是同一个字符串都打出来。
 
 ### 停旧版本要用**新**脚本
 
