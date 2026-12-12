@@ -100,6 +100,39 @@ Nikolai N. Yakovlev(约 1949–1959),他测的是极量运动后**肌糖原**的
 
 ---
 
+## 附:另有一处「出处待补」不在 D1–D5 里(2026-12-12 补记)
+
+`docs/pilot/fitness/base-joint-stability-mobility.md` 的争议表里还有一条:
+
+> 该框架过于简化:膝、腰同样需要活动度,髋、肩同样需要稳定性
+> —— **出处待补**(起草者没找到可引的一手文献)
+
+**它不在 D1–D5 列表里,但同样卡着 #4。** 我这一轮查了(Crossref + PubMed):
+
+**查到的(可补)**:
+- **Sueki DG, Cleland JA, Wainner RS.** *A regional interdependence model of musculoskeletal
+  dysfunction: research, mechanisms, and clinical implications*. Journal of Manual & Manipulative
+  Therapy, 2013, 21(2):90–102. doi:10.1179/2042618612y.0000000027, PMID 24421619。
+  **已核摘要**:RI 概念"源自一系列早期文献与临床观察的归纳"(originally derived in an
+  inductive manner),近年文献"提供了更多支持";该文目的是 refine 定义、考察支持文献、
+  讨论机制与临床含义。⇒ **可作为「区域相互依赖」这一行的出处**(现在那一行引的是
+  Wainner 等 2007 的短文,这篇综述更完整)。
+- **Cheatham S, Kreiswirth E.** *The Regional Interdependence Model: A Clinical Examination
+  Concept*. International Journal of Athletic Therapy and Training, 2014, 19(3):8–14.
+  doi:10.1123/ijatt.2013-0113。已核著录。
+
+**没查到的**:那条**批评本身**(「膝腰同样需要活动度、髋肩同样需要稳定性」)。
+我试了 joint-by-joint criticism / oversimplification / movement screening validity 等
+检索,命中的都不是这条批评的一手出处。**⇒ 建议按下面的方式处理**(与 D2/D4 同一性质):
+
+- **选项 A(推荐)**:把这一行改成**不点名的批评**,并如实标注"未找到可引的一手出处"——
+  与「核心的组成」「灵活的定义」那两行同一处理方式。**它本来就只是争议表里的一行
+  附注,不是单元的主张。**
+- **选项 B**:删掉这一行,只保留"框架在实践中广泛使用"那一行。
+- **选项 C**:核验人若知道这条批评的一手出处,补上。
+
+**⇒ 这一条现在也进"待定"清单**,与 D1–D5 一起处理。
+
 ## 附:这四个单元现在的状态
 
 | 单元 | 事实层面 | 卡在哪 |
