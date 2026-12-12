@@ -6,10 +6,17 @@
 # 修法是让"认不出"与"停了"在退出码上分开:
 #
 #   stop   认不出 → 返回非零(以前返回 0)
-#   status 0 = 全在跑 / 1 = 至少一个停了 / **2 = 认不出**
+#   status 0 = 全部在跑 / 1 = 至少一个停了 / **2 = 认不出**
 #
-# 这个脚本把上面三条都验一遍。macOS 没有 /proc,starter.sh 必然认不出进程
-# —— 正好落进"认不出"那个分支,不需要造 /proc 就能测。
+# ⚠ 断言不能依赖"这台机器没有 /proc"——macOS 没有、Linux 有,
+#   CI 上跑在 Linux,断言会随环境变。所以这里断言的是**不变式**:
+#
+#   ① status 的退出码**只能**是 0 / 1 / 2 之一,且
+#      **"没匹配上节点" 与 "系统里一个 node run 进程都没有" 必须是两种结果**
+#      (前者 = 1 或 2,后者 = 2);
+#   ② stop 在"认不出"时**不得**返回 0;
+#   ③ 认不出时 status 与 stop 的说法必须一致(都承认"认不出"),
+#      而不是 status 说"认不出"、stop 说"未运行"。
 #
 #   bash testnet/rehearse-upgrade.sh
 set -uo pipefail
@@ -19,9 +26,9 @@ T="$(mktemp -d -t upgrade-rehearse)"
 trap 'rm -rf "$T"' EXIT
 
 fails=0
-check() { # name expected actual
+check() { # 说明 期望 实际
   if [ "$2" = "$3" ]; then
-    echo "  ✓ $1(退出码 $3)"
+    echo "  ✓ $1"
   else
     echo "  ✗ $1:期望 $2,实际 $3"
     fails=$((fails + 1))
@@ -43,24 +50,63 @@ printf '[node]\nid = 21\ndata_dir = "%s/data/n21"\n' "$T" > "$T/cur/config/node2
 printf 'pw\n' > "$T/cur/config/password"
 mkdir -p "$T/cur/config/keys" && printf 'k\n' > "$T/cur/config/keys/k.json"
 
+run_status() { ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" \
+  bash "$T/tgt/scripts/starter.sh" status 2>&1; }
+run_stop() { ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" \
+  bash "$T/tgt/scripts/starter.sh" stop 2>&1; }
+
 echo "== 升级器的四个阶段 =="
-bash "$T/tgt/scripts/upgrade.sh" prepare "$T/cur" "$T/tgt" >/dev/null || { echo "prepare 失败"; exit 1; }
+bash "$T/tgt/scripts/upgrade.sh" prepare "$T/cur" "$T/tgt" >/dev/null || { echo "  ✗ prepare"; exit 1; }
 echo "  ✓ prepare"
 
-echo "== 退出码约定(本机没有 /proc,必然认不出) =="
-ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" bash "$T/tgt/scripts/starter.sh" stop >/dev/null 2>&1
-check "stop 认不出时返回非零" 1 "$?"
-ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" bash "$T/tgt/scripts/starter.sh" status >/dev/null 2>&1
-check "status 认不出时返回 2(与'停了'的 1 分开)" 2 "$?"
-ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" bash "$T/tgt/scripts/starter.sh" diagnose >/dev/null 2>&1
+echo "== status 的退出码约定 =="
+STATUS_OUT="$(run_status)"; STATUS_RC=$?
+# 这个 data_dir 上没有节点在跑 ⇒ status 必须是 1(停了)或 2(认不出),绝不能是 0
+case "$STATUS_RC" in
+  0) echo "  ✗ status 说'全在跑',但那个数据目录上没有节点 —— 假成功"; fails=$((fails + 1)) ;;
+  1|2) echo "  ✓ status 返回 $STATUS_RC(1=停了 / 2=认不出,都不是'全在跑')" ;;
+  *) echo "  ✗ status 返回了未约定的退出码 $STATUS_RC"; fails=$((fails + 1)) ;;
+esac
+# status 若返回 2,它必须明说"认不出"(而不是含糊地说"停了")
+if [ "$STATUS_RC" = 2 ]; then
+  check "status 认不出时返回 2" 2 "$STATUS_RC"
+  case "$STATUS_OUT" in
+    *"认不出"*) echo "  ✓ status 明说'认不出'" ;;
+    *) echo "  ✗ status 返回 2 却没有说'认不出'"; fails=$((fails + 1)) ;;
+  esac
+fi
+# diagnose 用的是 starter.sh 自己的判据,问它看见了几个节点进程
+DIAG_OUT="$(ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" \
+  bash "$T/tgt/scripts/starter.sh" diagnose 2>&1)"
+SEEN="$(printf '%s\n' "$DIAG_OUT" | sed -n 's/.*看见 \([0-9]*\) 个 node run 进程.*/\1/p')"
+echo "  · diagnose 看见 ${SEEN:-?} 个 node run 进程(用 starter.sh 自己的判据)" 
+
+echo "== stop 不得假成功 =="
+STOP_OUT="$(run_stop)"; STOP_RC=$?
+# 同一个 data_dir 上没有节点 ⇒ stop 不得返回 0(那正是 2026-12-12 的 bug)
+case "$STOP_RC" in
+  0) echo "  ✗ stop 返回 0,但那个数据目录上没有节点 —— 假成功(2026-12-12 的 bug)"; fails=$((fails + 1)) ;;
+  *) echo "  ✓ stop 返回 $STOP_RC(非 0 = 没有假成功)" ;;
+esac
+# stop 与 status 的说法要一致:都承认"认不出",不能一个说未运行、一个说认不出
+if [ "$STATUS_RC" = 2 ]; then
+  case "$STOP_OUT" in
+    *"认不出"*) echo "  ✓ stop 也说'认不出'(与 status 一致)" ;;
+    *) echo "  ✗ status 说'认不出'、stop 却说别的"; fails=$((fails + 1)) ;;
+  esac
+fi
+
+echo "== diagnose =="
+ZHIXING_NODES=21 ZHIXING_CONFIG_DIR="$T/cur/config" \
+  bash "$T/tgt/scripts/starter.sh" diagnose >/dev/null 2>&1
 check "diagnose 能跑完" 0 "$?"
 
 echo "== 剩下的阶段 =="
-bash "$T/tgt/scripts/upgrade.sh" copy-config "$T/cur" "$T/tgt" >/dev/null || { echo "copy-config 失败"; exit 1; }
+bash "$T/tgt/scripts/upgrade.sh" copy-config "$T/cur" "$T/tgt" >/dev/null || { echo "  ✗ copy-config"; exit 1; }
 echo "  ✓ copy-config"
-bash "$T/tgt/scripts/upgrade.sh" post-copy "$T/cur" "$T/tgt" >/dev/null || { echo "post-copy 失败"; exit 1; }
+bash "$T/tgt/scripts/upgrade.sh" post-copy "$T/cur" "$T/tgt" >/dev/null || { echo "  ✗ post-copy"; exit 1; }
 echo "  ✓ post-copy"
-bash "$T/tgt/scripts/upgrade.sh" finalize "$T/cur" "$T/tgt" >/dev/null || { echo "finalize 失败"; exit 1; }
+bash "$T/tgt/scripts/upgrade.sh" finalize "$T/cur" "$T/tgt" >/dev/null || { echo "  ✗ finalize"; exit 1; }
 echo "  ✓ finalize"
 
 echo

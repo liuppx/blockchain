@@ -101,7 +101,8 @@ jobs:
         # 2026-12-12 的部署失败,根因是 starter.sh 认不出进程时报"未运行"并返回成功,
         # 流程以为停干净了 → 起新版本 → 撞端口 → 失败。这里把退出码约定守住:
         # stop 认不出 → 非零;status 认不出 → 2(与"停了"的 1 分开)。
-        # macOS 没有 /proc,starter.sh 必然认不出 → 正好落进要测的那个分支。
+        # 断言不依赖"这台机器上有没有别的 node 进程"(macOS 没有 /proc、Linux 有),
+        # 而依赖 starter.sh 自己的判据,所以在哪台机器上跑都一样。
         run: bash testnet/rehearse-upgrade.sh
 
       - name: browser end-to-end (member flows in a real browser)
