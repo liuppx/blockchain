@@ -135,7 +135,19 @@ echo "  当前:$CUR"
   # ZHIXING_CONFIG_DIR 指向**当前版本**的 config:此时 \$TGT/config 还不存在
   # (要等 copy-config 才创建),而两个版本的节点配置里 data_dir 是同一个
   # (/data/zhixing-testnet,链数据不随版本目录移动),所以按当前版本的配置找进程是对的。
-  ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
+  # 停之前先看链在不在出块:
+  #   在出块 → stop 必须成功;**认不出**(返回非零)就是危险,必须停手。
+  #   不在出块 → 节点本来就没在跑(早就崩了),部署是想把它拉起来,
+  #            这时 stop 返回非零是正常的,不该拦住流程。
+  WAS_UP="$(curl -s --max-time 5 $RPC_LOCAL/height | tr -dc 0-9)"
+  sleep 8
+  STILL_UP="$(curl -s --max-time 5 $RPC_LOCAL/height | tr -dc 0-9)"
+  if [ -n "$WAS_UP" ] && [ -n "$STILL_UP" ] && [ "$STILL_UP" -gt "$WAS_UP" ]; then
+    echo '  部署前链在出块 → 停掉它'
+    ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
+  else
+    echo '  部署前链就没在出块(节点本来就停了)→ 跳过 stop,直接起新版本'
+  fi
   # 停完再确认一次:**确认不了就不往下走**。
   #
   # ⚠ status 的退出码**不能**直接当作"停掉了":
