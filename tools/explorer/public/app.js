@@ -249,6 +249,17 @@ function lifecycleLabel(s) {
   if (!s || s === "active") return "";
   return `<span class='lc ${esc(s)}'>${esc(LIFECYCLE_ZH[s] || s)}</span>`;
 }
+// 「基础」现在有一条可检查的判据:**依据为空**(见 docs/KNOWLEDGE-LAYERS-2026-12-11.md)。
+// 链上的 layer 是发布者声明的、创建后不可改,所以声明值与判据可能对不上——
+// 这种情况要**标出来**,让读者看得见,而不是自己去比。
+// 对不上的只有一种:声明"基础"却有「依据」(那它其实是解释层)。
+function layerHint(u) {
+  if (u.layer !== "foundation") return "";
+  const cites = u.cites || [];
+  const hasBasis = cites.some((c) => c.kind === "basis");
+  if (!hasBasis) return "";
+  return `<span class='mut' title='按新的判据(基础=依据为空),它其实建立在别的单元之上——链上的 layer 是发布者声明的,创建后不可改'>⚠</span>`;
+}
 // 领域名称只在 /ns/v1/domains.jsonld 定义(知识互操作词表的领域概念方案);启动时载入。
 // 词表里有名字 ≠ 链已接受:新增领域按高度激活,激活前链会拒绝。所以再问一次链
 // (/rpc/domains,旧节点没有就退回词表),把还没激活的领域标出来,不让成员选。
@@ -361,7 +372,7 @@ async function tabKnowledge() {
       const neck = b ? `<a class='link' data-unit='${esc(b.unit)}'>#${esc(b.unit)} v${esc(b.version)}</a>` : "<span class='mut'>—</span>";
       return `<tr><td><a class='link' data-unit='${esc(u.id)}'>#${esc(u.id)}</a></td>
         <td><a class='link' data-unit='${esc(u.id)}' data-title='${esc(u.id)}'><span class='mut'>…</span></a></td>
-        <td>${esc(LAYER_ZH[u.layer] || u.layer)}</td><td>${esc(domainName(u.domain))}</td><td>${lifecycleLabel(u.lifecycle)}</td><td>${esc(u.versions)}</td>
+        <td>${esc(LAYER_ZH[u.layer] || u.layer)}${layerHint(u)}</td><td>${esc(domainName(u.domain))}</td><td>${lifecycleLabel(u.lifecycle)}</td><td>${esc(u.versions)}</td>
         <td>${esc(c.passes)}${Number(c.needs) ? ` <span class='err'>−${esc(c.needs)}</span>` : ""}</td><td>${credBar(c.self_bps)}</td><td>${credBar(c.effective_bps)}</td><td>${neck}</td></tr>`;
     }).join("") : "<tr><td class='mut' colspan=9>(no knowledge units yet — ./cmd knowledge)</td></tr>";
     setView(`<h2 style='border:0;padding:0 0 8px'>Knowledge units</h2>
@@ -549,7 +560,7 @@ async function showUnit(id) {
     // 上面几次 await 期间可能又来了一次 showUnit:那时这一次的渲染作废
     if (seq !== unitSeq) return;
     setView(`<p><a class='link' id='kback'>← knowledge</a></p>
-      <h2 style='border:0;padding:0 0 8px'>Unit #${esc(u.id)} · ${esc(LAYER_ZH[u.layer] || u.layer)}</h2>
+      <h2 style='border:0;padding:0 0 8px'>Unit #${esc(u.id)} · ${esc(LAYER_ZH[u.layer] || u.layer)}${layerHint(u)}</h2>
       <kv><b>author / created</b>account ${esc(u.author)} · height ${esc(u.created_height)}</kv>
       <kv><b>domain</b>${esc(domainName(u.domain))}</kv><kv><b>license</b>${esc(u.license)}</kv>
       <kv><b>状态</b>${lifecycleLabel(u.lifecycle) || "活跃"}</kv>${vers}

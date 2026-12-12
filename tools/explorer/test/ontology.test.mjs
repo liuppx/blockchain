@@ -233,3 +233,20 @@ test("检索结果表里显示卡住它的依据(不只是有效可信度那个�
   // 而且真的读了 credibility.bottleneck(不是写死一个占位)
   assert.match(app, /c\.bottleneck/);
 });
+
+// ---- 「基础」的判据与链上声明值可能对不上,网页要标出来 ---------------------
+//
+// 新的分层规则:foundation ⇔ **依据为空**(docs/KNOWLEDGE-LAYERS-2026-12-11.md)。
+// 链上的 layer 是发布者声明的、**创建后不可改**,所以两者可能不一致——
+// 对不上的只有一种:声明"基础"却有「依据」(那它其实建立在别的单元之上)。
+// 网页要标出来,让读者看得见这个偏差,而不是自己去比。
+test("声明为基础却有依据的单元,网页要标出来", () => {
+  const app = readFileSync(join(here, "../public/app.js"), "utf8");
+  assert.match(app, /function layerHint/, "app.js 里应有 layerHint");
+  // 只在声明为基础、且确有依据时提示
+  assert.match(app, /u\.layer !== "foundation"/, "只对 foundation 检查");
+  assert.match(app, /kind === "basis"/, "只看依据,不看参见");
+  // 单元目录与单元页都要有
+  const hints = app.split("layerHint(u)").length - 1;
+  assert.ok(hints >= 3, `layerHint 至少用在两处(定义 + 目录 + 详情页),实际 ${hints}`);
+});
