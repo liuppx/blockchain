@@ -54,7 +54,29 @@
 2. 进程 `--config` 指向的那个文件**已经不存在**(readlink -f 失败 → 读不出 data_dir
    → 认不出)。
 
-### 怎么查:新增的 `diagnose` 子命令
+### 怎么查:手工一条命令就能定位(不必等部署)
+
+`diagnose` 子命令只在**新版** `starter.sh` 里(还没部署到服务器),
+但它自动化的那部分,手工看一眼就够:
+
+```sh
+ssh -p 10022 root@221.130.30.75 'ps -eo pid,args | grep "[n]ode run"'
+```
+
+**看输出里 `--config` 后面那个路径**——它就是判据:
+
+| 看到的 | 含义 | 下一步 |
+|---|---|---|
+| 指向**已删除**的目录 | `readlink -f` 失败 → `proc_config` 退回字面路径 → 读不出 `data_dir` → **认不出** | 恢复那份配置(或让节点用新路径重启) |
+| 指向**与脚本读的不是同一份** | 两边算出的 `data_dir` 不同 → 认不出 | 查为什么配置有两份 |
+| 指向的路径**看起来正常** | 那问题在 `data_dir` 的解析上 | 跑 `diagnose`(需先部署)看两边算出的字符串 |
+
+顺带核一下那份配置还在不在:
+```sh
+ssh -p 10022 root@221.130.30.75 'ls -l /opt/deploy/zhixing-testnet-service-v0.1.8-d116584/config/node2*.toml'
+```
+
+### 部署之后:`diagnose` 子命令自动做这件事
 
 ```sh
 bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
@@ -63,10 +85,6 @@ bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
 它把每个 `node run --config X` 进程的 PID、`--config` 的**原始值**与解析后的值、
 从该配置算出的 `data_dir`、与脚本自己算出的 `data_dir` 的对比都打出来,
 并在末尾给出"看见 N 个进程、其中 M 个 data_dir 不一致"。
-
-**看这一行就能分辨上面两种可能**:
-`--config 原始值` 指向哪儿、那个文件在不在、`data_dir` 算出来是多少、
-和脚本读到的是不是同一个字符串。
 
 ## 四、接着怎么做
 
