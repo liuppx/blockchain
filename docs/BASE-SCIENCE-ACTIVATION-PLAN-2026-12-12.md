@@ -71,6 +71,10 @@ docs/pilot/base-science/
 ./tools/zx --account 你的编号 --key 你的密钥.json publish docs/pilot/base-science/biology --domain 5
 ```
 
+> **词表的 `drafts` 字段现在写的是相对 `docs/pilot/` 的路径**(域 4 是
+> `base-science/physics`),所以 `./cmd knowledge` 与 `zx publish` 都能找到。
+> 之前写的是目录名,`cmd knowledge` 会**静默跳过**这两个新域——已修。
+
 **以后域多了会变**:数学(6)、化学(7)加进来后,`docs/pilot/` 下会有一串
 平行目录。**那时再改成"每个单元自己声明「领域」**(它已经声明「层级」了),
 `zx publish` 按声明分——一个目录装下所有域更省事。**这一轮先不动工具。
