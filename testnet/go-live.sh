@@ -43,14 +43,16 @@ curl -s --max-time 10 https://blockchain.yeying.pub/rpc/info?format=json | head 
 echo "  (应当能看到 probation_blocks —— 有就说明新二进制在跑)"
 
 step "2/5 激活域 $DOMAIN"
-H="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/height | tr -dc 0-9)"
-H=$(( (H + 7200) / 100 * 100 + 100 ))     # 领先 7200 块(约 2.5 小时)、取整百
-echo "  激活高度:$H(当前 $((H - 7200)) 附近)"
+# 高度一次算好:领先 7200 块(约 2.5 小时)、取整百。
+# 排多个域时每个错开 1200 块(≈25 分钟),域 4 先到、域 5 次之。
+CUR_H="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/height | tr -dc 0-9)"
+H=$(( (CUR_H + 7200) / 100 * 100 + 100 ))     # 领先 7200 块、取整百
+echo "  当前高度:$CUR_H → 激活高度:$H"
 bash deploy/activate-domain.sh --id "$DOMAIN" --height "$H" --dry-run || exit 1
 read -r -p "  dry-run 输出对吗?回车继续 / n 取消: " ans
 case "$ans" in "" ) ;; * ) echo "已取消"; exit 1 ;; esac
 bash deploy/activate-domain.sh --id "$DOMAIN" --height "$H" || exit 1
-echo "  已排期。域在高度 $H 起可用。"
+echo "  已排期。域 $DOMAIN 在高度 $H 起可用。"
 
 step "3/5 等域激活(高度到了 $DOMAIN 就会出现在 domains 里)"
 # 注意判据:**domains**(现在有效的)而不是 next。

@@ -21,14 +21,24 @@ STEPS="$(grep -c '^step "' testnet/go-live.sh)"
 echo "== 顺序:部署 → 激活域 → 等激活 → 发单元 → 浏览器 =="
 
 # 关键词按出现顺序取(用 sed 逐个抠,免得"部署浏览器"里的"部署"被当成一步)
+# 比**相对顺序**,不写死行号(脚本一改行号就变,写死会误报)。
 ORDER=""
 for kw in 部署 激活域 等域激活 发布 浏览器; do
   line="$(grep -n "step \"[0-9]/5" testnet/go-live.sh | grep "$kw" | head -1 | cut -d: -f1)"
-  ORDER="$ORDER$kw:$line "
+  ORDER="$ORDER$line "
 done
-echo "    $ORDER"
-EXPECT="部署:35 激活域:45 等域激活:55 发布:75 浏览器:78 "
-[ "$ORDER" = "$EXPECT" ] && check "顺序对" 0 || { echo "  ✗ 顺序是:$ORDER"; fails=$((fails + 1)); }
+echo "    步骤行号:$ORDER"
+SORTED="$(printf '%s\n' $ORDER | sort -n | tr '\n' ' ')"
+if [ "$ORDER" = "$SORTED" ]; then
+  check "五步的相对顺序对" 0
+else
+  echo "  ✗ 顺序不对(行号应递增):$ORDER"
+  fails=$((fails + 1))
+fi
+# 具体是哪一步在哪,打印出来看
+for kw in 部署 激活域 等域激活 发布 浏览器; do
+  printf '    %-8s 行 %s\n' "$kw" "$(grep -n "step \"[0-9]/5" testnet/go-live.sh | grep "$kw" | head -1 | cut -d: -f1)"
+done
 
 echo "== 激活高度的算法 =="
 # 领先 7200 块、取整百
