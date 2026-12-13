@@ -88,7 +88,13 @@ bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
 
 ## 四、接着怎么做
 
-### 第一步:跑 diagnose(只读)
+> **2026-12-13 更新**:根因修复已合并(PR #49、#50),CI 在 Ubuntu 与 macOS 上都绿。
+> 所以下面的"第二步:按 diagnose 的输出修 starter.sh"**已经做完了**——
+> 修的是三处:`stop`/`status` 不再假成功、路径归一收敛到同一个函数、
+> 部署闸改成"链还在不在出块";另加了 `diagnose` 子命令。
+> **现在只剩"重新部署"这一步。**
+
+### 原本的第一步:跑 diagnose(只读)
 
 ```sh
 bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
@@ -105,9 +111,21 @@ bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose
 
 ### 第三步:重新部署
 
-**修好 `starter.sh` 之后**,先把修复发到社区 main、部署到服务器,再跑
-`deploy-nodes.sh`。**这次那道新闸会挡住**:停完如果链还在出块,就拒绝起新版本
-并说明怎么办。
+**修复已在社区 main(PR #49、#50),CI 全绿。** 现在直接跑:
+
+```sh
+bash deploy/deploy-nodes.sh
+```
+
+**这次那道新闸会挡住**:停完如果链还在出块,就拒绝起新版本并说明怎么办。
+不会再出现"stop 假成功 → 起新版本 → 撞端口 → 失败"的半途状态。
+
+**如果还失败**:跑 `starter.sh diagnose`,它会打出每个进程的 `--config` 原始值、
+解析后的值、算出的 `data_dir`,以及与脚本自己算的是不是同一个字符串。
+
+**如果 stop 报"认不出"并返回非零**:那说明脚本还是认不出那些进程
+(配置路径与实际运行的不一致)。此时**不要**绕过它去起新版本——
+先看 diagnose 的输出。
 
 ### 第四步(可选):清理旧版本目录
 
