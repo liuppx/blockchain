@@ -32,7 +32,7 @@ export ZHIXING_RPC_TOKEN="${ZHIXING_RPC_TOKEN:?要设 ZHIXING_RPC_TOKEN}"
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "1/4 部署最新构建"
+step "1/5 部署最新构建(节点)"
 if ! bash deploy/deploy-nodes.sh; then
   echo "!! 部署失败。**先别继续**——看它的输出;链数据没被动,链还在出块。" >&2
   echo "!! 若提示'认不出'节点,跑:bash /opt/deploy/zhixing-testnet/scripts/starter.sh diagnose" >&2
@@ -42,7 +42,7 @@ echo "  部署完成。核对一下:"
 curl -s --max-time 10 https://blockchain.yeying.pub/rpc/info?format=json | head -c 300; echo
 echo "  (应当能看到 probation_blocks —— 有就说明新二进制在跑)"
 
-step "2/4 激活域 $DOMAIN"
+step "2/5 激活域 $DOMAIN"
 H="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/height | tr -dc 0-9)"
 H=$(( (H + 7200) / 100 * 100 + 100 ))     # 领先 7200 块(约 2.5 小时)、取整百
 echo "  激活高度:$H(当前 $((H - 7200)) 附近)"
@@ -52,7 +52,7 @@ case "$ans" in "" ) ;; * ) echo "已取消"; exit 1 ;; esac
 bash deploy/activate-domain.sh --id "$DOMAIN" --height "$H" || exit 1
 echo "  已排期。域在高度 $H 起可用。"
 
-step "3/4 等域激活(高度到了 next 里会出现 $DOMAIN)"
+step "3/5 等域激活(高度到了 next 里会出现 $DOMAIN)"
 for i in $(seq 1 120); do
   NEXT="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/domains?format=json \
     | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin).get('next',[])))")"
@@ -62,8 +62,18 @@ for i in $(seq 1 120); do
   sleep 60
 done
 
-step "4/4 发布 $DIR 的单元"
+step "4/5 发布 $DIR 的单元"
 ./tools/zx --account "$ACCT" --key "$KEY" --yes publish "$DIR" --domain "$DOMAIN" || exit 1
+
+step "5/5 部署浏览器(词表里有新领域才能选)"
+# 浏览器在**旧机**上,节点在**新机**上 —— 两台机器,两个部署脚本。
+# 词表(tools/explorer/public/ns/v1/domains.jsonld)由这个脚本带上去;
+# 不部署的话,网页上还是只有域 1/2/3,成员选不了新领域。
+if ! bash deploy/deploy-explorer.sh; then
+  echo "!! 浏览器部署失败。单元已经在链上了,只是网页上看不到新领域。" >&2
+  echo "!! 之后单独跑 bash deploy/deploy-explorer.sh 即可。" >&2
+  exit 1
+fi
 
 echo
 echo "完成。核验见 docs/RUNBOOK-STRUCTURE-2026-12-12.md。"
