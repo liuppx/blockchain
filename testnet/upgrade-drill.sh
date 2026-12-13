@@ -18,7 +18,11 @@ ROOT="$(cd "$HERE/.." && pwd)"
 BIN="$ROOT/node/target/release/node"
 H="${1:-20}"
 UPGRADE="knowledge-economy-v1"
-DRILL_DIR="$(mktemp -d -t zx-upgrade-drill)"
+DRILL_DIR="$(mktemp -d "${TMPDIR:-/tmp}/zx-upgrade-drill.XXXXXXXX")"
+# mktemp 的 -t 在 BSD(macOS)与 GNU(Linux)上语义不同:
+#   BSD: -t 前缀;GNU: -t 前缀但模板必须含 XXXX
+# ⇒ 在 Linux 上 `mktemp -d -t 前缀` 报 "too few X's in template" 并返回空串。
+# 用不带 -t、模板含 XXXX 的写法,两个平台一致。
 export TESTNET_OUT="$DRILL_DIR/net"   # gen.sh 要求目录尚不存在(防止误删已有的 keystore)
 OUT="$TESTNET_OUT"
 LAG=24   # 没升级的节点

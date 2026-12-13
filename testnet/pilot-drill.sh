@@ -18,7 +18,11 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 BIN="$ROOT/node/target/release/node"
-DRILL_DIR="$(mktemp -d -t zx-pilot-drill)"
+DRILL_DIR="$(mktemp -d "${TMPDIR:-/tmp}/zx-pilot-drill.XXXXXXXX")"
+# mktemp 的 -t 在 BSD(macOS)与 GNU(Linux)上语义不同:
+#   BSD: -t 前缀;GNU: -t 前缀但模板必须含 XXXX
+# ⇒ 在 Linux 上 `mktemp -d -t 前缀` 报 "too few X's in template" 并返回空串。
+# 用不带 -t、模板含 XXXX 的写法,两个平台一致。
 export TESTNET_OUT="$DRILL_DIR/net"
 OUT="$TESTNET_OUT"
 H=6                       # 经济激活高度

@@ -22,7 +22,10 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-T="$(mktemp -d -t upgrade-rehearse)"
+# mktemp 的 -t 在 BSD(macOS)与 GNU(Linux)上语义不同:
+#   BSD:  -t 前缀        GNU: -t 前缀但模板必须含 XXXX
+# ⇒ 用不依赖 -t 的写法:模板给全 X,两个平台都认。
+T="$(mktemp -d "${TMPDIR:-/tmp}/upgrade-rehearse.XXXXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
 fails=0
