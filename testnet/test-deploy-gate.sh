@@ -20,47 +20,70 @@ check() { # 说明
   if [ "$2" = "0" ]; then echo "  ✓ $1"; else echo "  ✗ $1"; fails=$((fails + 1)); fi
 }
 
-echo "== 闸里的变量都得有定义 =="
-# deploy-nodes.sh 里 set -u,所以引用未定义的变量会直接退出。
-# 这里把闸那几行的 curl 抽出来,逐个检查它们引用的变量。
-GATE_LINES="$(grep -nE 'WAS_UP=|STILL_UP=|H_PRE=|H_POST=' "$SCRIPT" | sed 's/^[0-9]*://')"
-echo "$GATE_LINES" | sed 's/^/    /'
-
-# 闸里用的每一个 $VAR(排除环境变量与特殊变量)都必须在脚本里赋值或有定义
-UNDEFINED=""
-for v in $(printf '%s\n' "$GATE_LINES" | grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*' \
-           | sed -E 's/^\$\{//; s/^\$//; s/\}$//' | sort -u); do
-  case "$v" in
-    PATH|HOME|TMPDIR|USER|PWD|HOST|CODE_DIR|DEPLOY_ROOT|VERSION|TGT|CUR|REF) continue ;;
-  esac
-  if ! grep -qE "^[[:space:]]*${v}=|export ${v}=|\b${v}=|\"\\\$\{?${v}\}?=" "$SCRIPT"; then
-    UNDEFINED="$UNDEFINED $v"
+# 两个脚本都有这道闸,都要查。
+check_gate() { # 脚本路径 闸里那几行的匹配式
+  local script="$1" pattern="$2" label="$3"
+  local lines
+  lines="$(grep -nE "$pattern" "$script" | sed 's/^[0-9]*://')"
+  if [ -z "$lines" ]; then
+    echo "  ✗ $label:没找到闸"
+    fails=$((fails + 1))
+    return
   fi
-done
-if [ -z "$UNDEFINED" ]; then
-  check "闸里引用的变量都有定义" 0
-else
-  echo "  ✗ 闸里引用了未定义的变量:$UNDEFINED"
-  fails=$((fails + 1))
-fi
+  echo "$lines" | sed 's/^/      /'
+  check_gate_vars "$script" "$lines" "$label"
+  check_gate_remote "$lines" "$label"
+}
 
-echo "== 闸里的 curl 必须走 remote(节点在服务器上) =="
-BAD_CURL="$(printf '%s\n' "$GATE_LINES" | grep 'curl' | grep -v 'remote' | grep -v '^\s*#')"
-if [ -z "$BAD_CURL" ]; then
-  check "闸里的 curl 都走 remote" 0
-else
-  echo "  ✗ 有 curl 没走 remote(会在本机取高度,永远取不到):"
-  printf '%s\n' "$BAD_CURL" | sed 's/^/      /'
-  fails=$((fails + 1))
-fi
+check_gate_vars() { # 脚本 闸的行 标签
+  local script="$1" lines="$2" label="$3" v
+  local undefined=""
+  for v in $(printf '%s\n' "$lines" | grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*' \
+             | sed -E 's/^\$\{//; s/^\$//; s/\}$//' | sort -u); do
+    case "$v" in
+      PATH|HOME|TMPDIR|USER|PWD|HOST|CODE_DIR|DEPLOY_ROOT|VERSION|TGT|CUR|REF) continue ;;
+    esac
+    # RPC_LOCAL 只有 activate-domain.sh 有;deploy-nodes.sh 用字面 URL。
+    # 所以**按脚本逐个查**,不能一律跳过(2026-12-13 的生产事故正是这个)。
+    # 只认**赋值**(行首 var= / export var=)——引用不算定义。
+    # 2026-12-13 的生产事故:`$RPC_LOCAL` 在 deploy-nodes.sh 里只被**引用**、
+    # 从未被赋值,而那个脚本有 `set -u` ⇒ 第一次跑就 unbound variable。
+    if ! grep -qE "^[[:space:]]*(export[[:space:]]+)?${v}=" "$script"; then
+      undefined="$undefined $v"
+    fi
+  done
+  if [ -z "$undefined" ]; then
+    check "$label:闸里引用的变量都有定义" 0
+  else
+    echo "  ✗ $label:闸里引用了未定义的变量:$undefined"
+    fails=$((fails + 1))
+  fi
+}
 
-echo "== 闸里不能引用 activate-domain.sh 独有的变量 =="
-# $RPC_LOCAL 是 activate-domain.sh 的;deploy-nodes.sh 没有它。
-if printf '%s\n' "$GATE_LINES" | grep -q 'RPC_LOCAL'; then
-  echo "  ✗ 闸里用了 \$RPC_LOCAL(deploy-nodes.sh 没有这个变量)"
-  fails=$((fails + 1))
+check_gate_remote() { # 闸的行 标签
+  local lines="$1" label="$2" bad
+  bad="$(printf '%s\n' "$lines" | grep 'curl' | grep -v 'remote' | grep -v '^[[:space:]]*#')"
+  if [ -z "$bad" ]; then
+    check "$label:闸里的 curl 都走 remote" 0
+  else
+    echo "  ✗ $label:有 curl 没走 remote(会在本机取高度,永远取不到):"
+    printf '%s\n' "$bad" | sed 's/^/      /'
+    fails=$((fails + 1))
+  fi
+}
+
+echo "== deploy-nodes.sh 的闸 =="
+check_gate "$SCRIPT" 'WAS_UP=|STILL_UP=|H_PRE=|H_POST=' "deploy-nodes.sh"
+
+echo "== activate-domain.sh 的闸 =="
+check_gate "$ROOT/deploy/activate-domain.sh" 'H_PRE=|H_POST=|H_A1=|H_A2=' "activate-domain.sh"
+
+echo "== activate-domain.sh 必须自己定义 \$RPC_LOCAL =="
+if grep -qE '^[[:space:]]*RPC_LOCAL=' "$ROOT/deploy/activate-domain.sh"; then
+  check "activate-domain.sh 定义了 \$RPC_LOCAL" 0
 else
-  check "闸里没用 \$RPC_LOCAL" 0
+  echo "  ✗ activate-domain.sh 用了 \$RPC_LOCAL 却没有定义"
+  fails=$((fails + 1))
 fi
 
 echo "== 脚本整体语法 =="
