@@ -52,15 +52,25 @@ case "$ans" in "" ) ;; * ) echo "已取消"; exit 1 ;; esac
 bash deploy/activate-domain.sh --id "$DOMAIN" --height "$H" || exit 1
 echo "  已排期。域在高度 $H 起可用。"
 
-step "3/5 等域激活(高度到了 next 里会出现 $DOMAIN)"
-for i in $(seq 1 120); do
-  NEXT="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/domains?format=json \
-    | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin).get('next',[])))")"
-  case " $NEXT " in
-    *" $DOMAIN "*) echo "  域 $DOMAIN 已激活"; break ;;
+step "3/5 等域激活(高度到了 $DOMAIN 就会出现在 domains 里)"
+# 注意判据:**domains**(现在有效的)而不是 next。
+# next = 有效域(height+1),新域只在**激活高度前 1 块**才出现在 next 里;
+# 等 next 会一直等到它已经激活——那时就该看 domains 了。
+# (activate-domain.sh 的注释里也是这么说的。)
+for i in $(seq 1 150); do
+  NOW="$(curl -s --max-time 10 https://blockchain.yeying.pub/rpc/domains?format=json \
+    | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin).get('domains',[])))")"
+  case " $NOW " in
+    *" $DOMAIN "*) echo "  域 $DOMAIN 已激活(高度 $H)"; break ;;
   esac
   sleep 60
 done
+case " $NOW " in
+  *" $DOMAIN "*) ;;
+  *) echo "!! 等了 150 分钟还没激活。先查:高度到 $H 了没有?节点是不是都在跑?" >&2
+     echo "!! 链数据没被动,域没激活前发单元会被拒(域 $DOMAIN not registered)。" >&2
+     exit 1 ;;
+esac
 
 step "4/5 发布 $DIR 的单元"
 ./tools/zx --account "$ACCT" --key "$KEY" --yes publish "$DIR" --domain "$DOMAIN" || exit 1

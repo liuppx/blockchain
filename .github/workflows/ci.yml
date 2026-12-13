@@ -97,6 +97,13 @@ jobs:
           python3 tools/kgraph.py docs/pilot/base-science/biology
           python3 tools/kgraph.py docs/pilot/base-science/math
 
+      - name: go-live rehearsal (gate) — 激活域 → 发单元的编排要自洽
+        # 这条演练抓出过一个真 bug:go-live.sh 第三步等的是 `/domains` 的 **next**,
+        # 而 next = 有效域(height+1),新域只在**激活高度前 1 块**才出现在 next 里
+        # ⇒ 等 next 会一直等到域已经激活,判据用错了。已改成等 domains。
+        # 这里把整条编排(顺序、高度算法、域没激活时链会拒收、激活后能发)都验一遍。
+        run: bash testnet/rehearse-go-live.sh
+
       - name: deploy gate (gate) — 部署脚本里新加的闸必须自洽
         # 2026-12-13 我给部署流程加的闸**没被测过就上了生产**,第一次跑就因为
         # 用了 activate-domain.sh 才有、deploy-nodes.sh 没有的 $RPC_LOCAL 而退出。
