@@ -97,6 +97,12 @@ jobs:
           python3 tools/kgraph.py docs/pilot/base-science/biology
           python3 tools/kgraph.py docs/pilot/base-science/math
 
+      - name: deploy gate (gate) — 部署脚本里新加的闸必须自洽
+        # 2026-12-13 我给部署流程加的闸**没被测过就上了生产**,第一次跑就因为
+        # 用了 activate-domain.sh 才有、deploy-nodes.sh 没有的 $RPC_LOCAL 而退出。
+        # 这里把它抽出来单独测:变量有没有定义、curl 是不是走 remote。
+        run: bash testnet/test-deploy-gate.sh
+
       - name: upgrade flow rehearsal (gate) — "认不出" must not look like "停了"
         # 2026-12-12 的部署失败,根因是 starter.sh 认不出进程时报"未运行"并返回成功,
         # 流程以为停干净了 → 起新版本 → 撞端口 → 失败。这里把退出码约定守住:
