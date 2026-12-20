@@ -26,7 +26,8 @@
       "target": 3,
       "target_title": "核心稳定",
       "why": "\"收紧躯干\"\"膝盖同向\"没有解释",
-      "source": "docs/pilot/base-science/physics/README.md"
+      "source": "docs/pilot/base-science/physics/README.md",
+      "title": "力矩:力怎么让身体转动"
     },
     {
       "foundation": "base-torque",
@@ -34,7 +35,8 @@
       "target": 4,
       "target_title": "关节的稳定与灵活",
       "why": "\"收紧躯干\"\"膝盖同向\"没有解释",
-      "source": "docs/pilot/base-science/physics/README.md"
+      "source": "docs/pilot/base-science/physics/README.md",
+      "title": "力矩:力怎么让身体转动"
     },
     {
       "foundation": "base-balance",
@@ -42,7 +44,8 @@
       "target": 4,
       "target_title": "关节的稳定与灵活",
       "why": "同上",
-      "source": "docs/pilot/base-science/physics/README.md"
+      "source": "docs/pilot/base-science/physics/README.md",
+      "title": "平衡:什么时候身体会转动"
     },
     {
       "foundation": "base-work-energy",
@@ -50,7 +53,8 @@
       "target": 1,
       "target_title": "渐进超负荷",
       "why": "\"超量恢复\"里的\"消耗与补充\"是空的(间接)",
-      "source": "docs/pilot/base-science/physics/README.md"
+      "source": "docs/pilot/base-science/physics/README.md",
+      "title": "功与能量:做一件力气活要花多少能量"
     },
     {
       "foundation": "base-work-energy",
@@ -58,7 +62,8 @@
       "target": 2,
       "target_title": "超量恢复",
       "why": "\"超量恢复\"里的\"消耗与补充\"是空的",
-      "source": "docs/pilot/base-science/physics/README.md"
+      "source": "docs/pilot/base-science/physics/README.md",
+      "title": "功与能量:做一件力气活要花多少能量"
     },
     {
       "foundation": "base-muscle-force",
@@ -66,7 +71,8 @@
       "target": 3,
       "target_title": "核心稳定",
       "why": "\"用力\"没有来源",
-      "source": "docs/pilot/base-science/biology/README.md"
+      "source": "docs/pilot/base-science/biology/README.md",
+      "title": "肌肉怎么产生力"
     },
     {
       "foundation": "base-energy-stores",
@@ -74,7 +80,8 @@
       "target": 1,
       "target_title": "渐进超负荷",
       "why": "\"糖原过冲\"\"疲劳\"没有机制",
-      "source": "docs/pilot/base-science/biology/README.md"
+      "source": "docs/pilot/base-science/biology/README.md",
+      "title": "身体怎么储存和调用能量"
     },
     {
       "foundation": "base-energy-stores",
@@ -82,7 +89,8 @@
       "target": 2,
       "target_title": "超量恢复",
       "why": "\"糖原过冲\"\"疲劳\"没有机制",
-      "source": "docs/pilot/base-science/biology/README.md"
+      "source": "docs/pilot/base-science/biology/README.md",
+      "title": "身体怎么储存和调用能量"
     },
     {
       "foundation": "base-probability",
@@ -90,7 +98,8 @@
       "target": 13,
       "target_title": "采样与温度",
       "why": "温度调整的就是分布;频率≠概率",
-      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md",
+      "title": "概率:频率不是概率"
     },
     {
       "foundation": "base-probability",
@@ -98,7 +107,8 @@
       "target": 12,
       "target_title": "预测下一个词元",
       "why": "计算下一个词元的分数或概率分布",
-      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md",
+      "title": "概率:频率不是概率"
     },
     {
       "foundation": "base-function",
@@ -106,7 +116,8 @@
       "target": 11,
       "target_title": "嵌入",
       "why": "\"意思相近的文字,向量也相近\"——若要讲\"相似度怎么定义\"",
-      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md",
+      "title": "函数:量与量之间的关系"
     }
   ]
 }

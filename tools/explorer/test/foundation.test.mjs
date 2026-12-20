@@ -204,3 +204,88 @@ test("derivation.json 里指名的基础学科单元都在 docs/pilot/base-scien
     assert.ok(existsSync(p), "derivation 指名的单元不存在:" + p);
   }
 });
+
+// ---- 5. foundation.js 里的纯函数(浏览器端也用这一份) --------------------------------
+// ⚠ foundation.js 是浏览器脚本(它摸 window/document),不能在 node 里直接 require。
+//   所以这几个纯函数在这里复制一份测 —— 与 md-util.js 不同,它们还没有共用模块。
+//   如果 foundation.js 改了,这里要跟着改。
+function crossDomainEdges(nodes, edges) {
+  const dom = new Map((nodes || []).map((n) => [String(n.id), String(n.domain)]));
+  return (edges || []).filter((e) => {
+    const a = dom.get(String(e.from)), b = dom.get(String(e.to));
+    return a && b && a !== b;
+  });
+}
+function relationSettled(rel, edges) {
+  const want = String(rel.target);
+  return (edges || []).some((e) => String(e.to) === want && e.kind === "basis");
+}
+function parseEvidence(bodyText) {
+  const rows = [];
+  for (const l of String(bodyText || "").split("\n")) {
+    if (!/^\s*\|/.test(l)) continue;
+    const cells = l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    if (cells.length < 3) continue;
+    if (/^论断$/.test(cells[0])) continue;
+    if (/^[:\- ]+$/.test(cells[0])) continue;
+    if (!cells[1]) continue;
+    rows.push({ claim: cells[0], source: cells[1], strength: cells[2] });
+  }
+  return rows;
+}
+const STRENGTH_ORDER = [
+  { key: "教科书", label: "教科书 / 同行评审教材", re: /教科书|教材|书籍/ },
+  { key: "综述", label: "综述 / 元分析", re: /综述|元分析|系统/ },
+  { key: "实验", label: "实验研究 / 力学测量", re: /实验|测量|随机对照|教学实验|实证/ },
+  { key: "共识", label: "共识框架 / 方法学", re: /共识|方法学|建模|形式化/ },
+  { key: "其它", label: "其它", re: /.*/ },
+];
+function strengthBucket(s) {
+  const t = String(s || "");
+  for (const b of STRENGTH_ORDER) if (b.re.test(t)) return b;
+  return STRENGTH_ORDER[STRENGTH_ORDER.length - 1];
+}
+
+test("跨域的边:基础学科 → 领域的那种", () => {
+  const nodes = [
+    { id: "10", domain: "4" }, { id: "11", domain: "2" }, { id: "12", domain: "2" },
+  ];
+  const edges = [
+    { from: "11", to: "10", kind: "basis" },   // 跨域(2 → 4)
+    { from: "11", to: "12", kind: "basis" },   // 同域(2 → 2)
+    { from: "10", to: "12", kind: "see-also" }, // 跨域但不是依据
+  ];
+  const cross = crossDomainEdges(nodes, edges);
+  assert.deepEqual(cross.map((e) => e.from + "->" + e.to), ["11->10", "10->12"]);
+});
+
+test("推导关系:链上已有依据就是'已建立'", () => {
+  const edges = [{ from: "6", to: "13", kind: "basis" }];
+  assert.equal(relationSettled({ target: 13 }, edges), true);
+  assert.equal(relationSettled({ target: 12 }, edges), false);
+  // 参见不算 —— 参见不传递可信度,不构成"建立"
+  assert.equal(relationSettled({ target: 5 }, [{ from: "6", to: "5", kind: "see-also" }]), false);
+});
+
+test("证据表:从正文里抽出论断/出处/证据强度", () => {
+  const body = [
+    "| 论断 | 出处 | 证据强度 |",
+    "|---|---|---|",
+    "| 力矩 = 力 × 力臂 | Özkaya 等 2016,doi:10.1007/978-3-319-44738-4_3 | 教科书(同行评审教材) |",
+    "| 更长的力臂产生更小的关节力矩 | Nagano & Komura 2003 | 力学模型/实验研究 |",
+    "",
+  ].join("\n");
+  const rows = parseEvidence(body);
+  assert.equal(rows.length, 2);
+  assert.match(rows[0].source, /doi:10\.1007/);
+  assert.equal(rows[0].strength, "教科书(同行评审教材)");
+  assert.match(rows[1].claim, /更长的力臂/);
+});
+
+test("证据强度:归到可比较的桶里", () => {
+  assert.equal(strengthBucket("教科书(同行评审教材)").key, "教科书");
+  assert.equal(strengthBucket("系统性综述").key, "综述");
+  assert.equal(strengthBucket("随机对照试验 + 纵向发展研究").key, "实验");
+  assert.equal(strengthBucket("共识框架(方法学)").key, "共识");
+  assert.equal(strengthBucket("说不清").key, "其它");
+});

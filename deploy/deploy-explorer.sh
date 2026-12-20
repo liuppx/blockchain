@@ -97,8 +97,8 @@ for gone in signer.js bip39-en.js; do
     fail "/$gone 仍能下载(HTTP $CODE),网页里不应有私钥代码"
   fi
 done
-# 新加的页面(立体地图、经济面板)也要在
-for page in map3d.js terrain.js; do
+# 新加的页面(立体地图、经济面板、地基视图)也要在
+for page in map3d.js terrain.js foundation.js md-util.js; do
   CODE="$(ssh "$HOST" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/$page || true")"
   if [ "$CODE" != "200" ]; then
     fail "/$page 返回 $CODE(部署不完整)"

@@ -113,7 +113,29 @@ def check_sources():
     return problems
 
 
+def unit_titles():
+    """基础学科单元的文件名 → 中文标题(取单元文件的第一行 "# 标题")。"""
+    out = {}
+    for d in DOMAIN_DIR.values():
+        dd = os.path.join(ROOT, 'docs', 'pilot', 'base-science', d)
+        if not os.path.isdir(dd):
+            continue
+        for f in sorted(os.listdir(dd)):
+            if not f.endswith('.md') or f in ('README.md', 'GRAPH.md'):
+                continue
+            p = os.path.join(dd, f)
+            first = io.open(p, encoding='utf-8').readline().strip()
+            out[f[:-3]] = first.lstrip('# ').strip()
+    return out
+
+
 def build():
+    titles = unit_titles()
+    rels = []
+    for r in RELATIONS:
+        r = dict(r)
+        r['title'] = titles.get(r['foundation'], r['foundation'])
+        rels.append(r)
     return {
         'kind': 'derivation',
         'version': 1,
@@ -124,7 +146,7 @@ def build():
             {'id': str(d), 'name_zh': DOMAIN_ZH[d], 'dir': DOMAIN_DIR[d]}
             for d in sorted(DOMAIN_DIR)
         ],
-        'relations': RELATIONS,
+        'relations': rels,
     }
 
 
