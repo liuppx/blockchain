@@ -330,3 +330,46 @@ test("推导关系:短名是全名的前缀也算对(「采样与温度」vs「�
   const rel = { foundation: "base-probability", target: 13, target_title: "采样与温度", title: "概率:频率不是概率" };
   assert.equal(relationSettled(rel, edges, nodes), true);
 });
+
+// ---- 6. 核验要点解析(member.js 的 checklistFrom) -------------------------------------
+// ⚠ member.js 是浏览器脚本,这里复制一份测(与 md-util.js 不同,它还没抽成共用模块)。
+function checklistFrom(text) {
+  const m = /^##\s*核验要点[^\n]*\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(text || "");
+  if (!m) return [];
+  return m[1].split("\n")
+    .map((l) => /^(\d+\.|[-*])\s+(.*)$/.exec(l))
+    .filter(Boolean)
+    .map((x) => x[2]);
+}
+
+test("核验要点:只取顶层条目,缩进的子项不算", () => {
+  const body = [
+    "## 核验要点(给人类审查者)", "",
+    "1. **第一条要点。**", "",
+    "2. **第二条要点。**", "",
+    "3. **第三条要点,下面挂着三条出处:**", "",
+    "   - 出处一:Brooks GA. *Title*", "",
+    "   - 出处二:Haseler LJ, et al. *Title*", "",
+    "4. **第四条要点。**",
+  ].join("\n");
+  const items = checklistFrom(body);
+  assert.equal(items.length, 4, "应是 4 条顶层要点,不是 6 条");
+  assert.match(items[0], /第一条要点/);
+  assert.ok(!items.some((x) => /Brooks GA/.test(x)), "缩进的出处不该成为一条要点");
+});
+
+test("核验要点:真实的单元条数与核验人指南一致", () => {
+  const fs = require("node:fs");
+  const root = join(here, "../../../docs/pilot/base-science");
+  const expect = {                       // 来自 testnet/REVIEWER-GUIDE-BASE-SCIENCE.md 的索引表
+    "physics/base-torque": 6,
+    "physics/base-balance": 6,
+    "physics/base-work-energy": 7,
+    "biology/base-muscle-force": 7,
+    "biology/base-energy-stores": 7,    // 之前被数成 10(子项被算进来了)
+  };
+  for (const [rel, n] of Object.entries(expect)) {
+    const text = readFileSync(join(root, rel + ".md"), "utf8");
+    assert.equal(checklistFrom(text).length, n, rel + " 的要点条数不对");
+  }
+});

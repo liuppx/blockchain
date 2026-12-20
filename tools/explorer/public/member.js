@@ -357,7 +357,15 @@
   function checklistFrom(text) {
     const m = /^##\s*核验要点[^\n]*\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(text || "");
     if (!m) return [];
-    return m[1].split("\n").map((l) => /^\s*(?:\d+\.|[-*])\s+(.*)$/.exec(l)).filter(Boolean).map((x) => x[1]);
+    // **只取顶层条目**(缩进的子项不算)。
+    // ⚠ 基础学科的单元里有"第 3 条下面挂着三条缩进的出处清单"这种写法
+    //   (base-energy-stores 的第 3 条),之前 `^\s*` 把子项也数进来
+    //   ⇒ 核验人看到 10 个勾选框,其中三个是文献标题,不是要点。
+    //   判据:行首**没有空白**才是顶层条目。
+    return m[1].split("\n")
+      .map((l) => /^(\d+\.|[-*])\s+(.*)$/.exec(l))
+      .filter(Boolean)
+      .map((x) => x[2]);
   }
 
   async function attachReview(u) {
