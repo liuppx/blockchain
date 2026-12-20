@@ -19,6 +19,14 @@
   const credColor = (v) => CRED.find(([t]) => v < t)[1];
   const radius = (n) => 6 + Math.min(10, Math.sqrt(n.downstream || 0) * 3);
   const domainLabel = (d) => (typeof DOMAIN_ZH !== "undefined" && DOMAIN_ZH[d]) || ("领域 " + d);
+  // 领域下拉框的选项:词表里有的全部列出(域 4/5/6 是基础学科,还没激活的也列出来,
+  // 但标明"尚未激活" —— 与 app.js 的 loadDomains 同一套判定)。
+  const domainOptions = () => {
+    const zh = (typeof DOMAIN_ZH !== "undefined" && DOMAIN_ZH) || {};
+    const pending = (typeof DOMAIN_PENDING !== "undefined" && DOMAIN_PENDING) || new Set();
+    return Object.keys(zh).sort((a, b) => Number(a) - Number(b)).map((d) =>
+      `<option value='${esc(d)}'>${esc(zh[d])}${pending.has(String(d)) ? "(尚未激活)" : ""}</option>`).join("");
+  };
 
   function svg(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
@@ -548,7 +556,9 @@
     let data;
     try {
       if (typeof loadDomains === "function" && typeof DOMAIN_ZH !== "undefined" && !Object.keys(DOMAIN_ZH).length) await loadDomains();
-      const r = await fetch("/map");
+      // 域过滤:?domain=4,5,6。服务端会把**节点与边一起**过滤,不留悬空边。
+      const qd = new URLSearchParams(location.search).get("domain");
+      const r = await fetch("/map" + (qd ? "?domain=" + encodeURIComponent(qd) : ""));
       if (!r.ok) throw new Error("HTTP " + r.status);
       data = await r.json();
     } catch (e) {
@@ -564,6 +574,12 @@
         <span class='mapSeg' role='group' aria-label='视图'>
           <button id='map2d' aria-pressed='true'>平面</button><button id='map3d' aria-pressed='false'>立体</button>
         </span>
+        <label class='mut'>只看领域
+          <select id='mapDomains'>
+            <option value=''>全部</option>
+            ${domainOptions()}
+          </select>
+        </label>
         <span id='map3dCtl' style='display:none'>
           <button id='mapReset'>重置视角</button> <button id='mapSpin'>暂停旋转</button>
           <span class='mut'>拖动旋转 · 滚轮缩放 · 点一个点看详情</span>
@@ -610,6 +626,18 @@
     el("map3d").addEventListener("click", () => { if (mode !== "3d") { mode = "3d"; render(); } });
     el("mapReset").addEventListener("click", () => ctl3d && ctl3d.reset());
     el("mapSpin").addEventListener("click", () => { if (ctl3d) el("mapSpin").textContent = ctl3d.toggleAuto() ? "暂停旋转" : "自动旋转"; });
+    // 域过滤:改 URL 再重画(整页重载最简单,也让"只看某个域"可以分享)
+    const domSel = el("mapDomains");
+    if (domSel) {
+      const cur = new URLSearchParams(location.search).get("domain") || "";
+      domSel.value = cur;
+      domSel.addEventListener("change", () => {
+        const u = new URL(location.href);
+        if (domSel.value) u.searchParams.set("domain", domSel.value);
+        else u.searchParams.delete("domain");
+        location.href = u.toString();
+      });
+    }
     render();
     // 宽度变了就重排(只在这个视图还在时)
     let t = null;

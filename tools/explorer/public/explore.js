@@ -23,7 +23,13 @@
       const r = await fetch("/explore?unit=" + encodeURIComponent(u.id));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json();
-      const up = d.upstream || [], down = d.downstream || [];
+      // 「站在谁的肩上」只看**依据** —— 可信度只沿依据传递(node/src/knowledge.rs
+      // 的 credibility_memo 只遍历 CiteKind::Basis)。混进「参见」「取代」会稀释这个叙事,
+      // 也会让人以为"被参见"就等于"撑着我"。
+      const up = d.upstreamBasis || d.upstream || [], down = d.downstreamBasis || d.downstream || [];
+      // 另有「参见/取代」的关联 —— 相关但不承重,单独列一行。
+      const other = (d.upstream || []).filter((e) => e.kind !== "basis")
+        .concat((d.downstream || []).filter((e) => e.kind !== "basis"));
       const kinds = { basis: "依据", "see-also": "参见", supersedes: "取代" };
       const group = (list, dir) => {
         if (!list.length) return "<p class='mut'>—</p>";
@@ -38,9 +44,11 @@
           `</div>`).join("");
       };
       slot.innerHTML = `<h3 class='md'>探索</h3>
-        <p class='mut'>这条知识站在谁的肩上、又被谁继承——想法的流向。</p>
+        <p class='mut'>这条知识站在谁的肩上、又被谁继承——想法的流向。
+        <b>只算「依据」</b>:可信度只沿着它传递。</p>
         <kv><b>地基(它依据)</b>${group(down, "down")}</kv>
         <kv><b>继承(谁依据它)</b>${group(up, "up")}</kv>
+        ${other.length ? `<p class='mut'>另有 ${other.length} 条「参见/取代」关联(相关但不承重,不计入可信度)。</p>` : ""}
         <p class='mut'>共 ${down.length} 条地基、${up.length} 条继承路径。</p>`;
       slot.querySelectorAll("a[data-unit]").forEach((a) =>
         a.addEventListener("click", () => showUnit(a.dataset.unit)));

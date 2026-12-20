@@ -64,3 +64,12 @@ select { background:#0d1117; color:var(--fg); border:1px solid var(--line); bord
   text-shadow:0 0 3px #0d1117, 0 0 3px #0d1117, 0 0 6px #0d1117; transition:opacity .15s; }
 .m3Axis { font-size:12px; color:#8b949e; text-shadow:0 0 4px #0d1117; }
 .m3Dom { font-size:13px; font-weight:600; color:#e6edf3; text-shadow:0 0 4px #0d1117; }
+
+/* 生命周期徽标(休眠 / 已取代 / 竞争)。app.js 的 lifecycleLabel() 一直在用
+   .lc 这个 class,但这里**一直没有对应的样式** ⇒ 徽标跟普通文字没区别。
+   状态色保留给状态用:绿=活跃(不显示)、黄=休眠、红=已取代(作废)、橙=竞争(有争议)。 */
+.lc { display:inline-block; padding:0 6px; border-radius:9px; font-size:11px; line-height:17px;
+  border:1px solid var(--line); color:var(--mut); white-space:nowrap; }
+.lc.dormant { color:#d29922; border-color:#6b4f13; background:#2a1f08; }
+.lc.superseded { color:#f85149; border-color:#6e2b28; background:#2a1210; }
+.lc.contested { color:#db6d28; border-color:#6b3a17; background:#2a1a0b; }

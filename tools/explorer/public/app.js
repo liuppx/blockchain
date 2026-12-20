@@ -27,7 +27,10 @@ async function connect() {
     el("conn").textContent = "connected"; el("conn").className = "mut";
     renderTabs();
     const deep = /^#unit\/(\d+)$/.exec(location.hash);   // shareable link: …/#unit/3
-    if (deep) showUnit(deep[1]); else showTab("knowledge");
+    // 当前视图从 ?view= 读(共享链接、刷新后还在同一个视图)
+    const want = new URLSearchParams(location.search).get("view");
+    const startTab = want && TABS.some(([t]) => t === want) ? want : "knowledge";
+    if (deep) showUnit(deep[1]); else showTab(startTab);
     if (timer) clearInterval(timer);
     timer = setInterval(refreshOverview, 4000);  // poll chain tip
     refreshOpsBanner(); setInterval(refreshOpsBanner, 60000);
@@ -79,6 +82,15 @@ function renderTabs() {
 }
 function showTab(k) {
   TABS.forEach(([t]) => { const b = el("tab-"+t); if (b) b.className = (t===k ? "on" : ""); });
+  // 当前视图记在 URL 的 ?view= 里 —— 刷新(或者改了 ?domain= 之后重载)还在同一个视图。
+  // 不记的话,选了"只看域 2"再刷新就回到 Knowledge,图没了。
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get("view") !== k) {
+      u.searchParams.set("view", k);
+      history.replaceState(null, "", u.toString());
+    }
+  } catch (_) { /* URL 不可改就算了,不影响功能 */ }
   ({ knowledge:tabKnowledge,
      foundation:() => window.ZXFoundation ? ZXFoundation.show() : setView("<span class='mut'>地基视图未加载</span>"),
      terrain:() => window.ZXTerrain ? ZXTerrain.show() : setView("<span class='mut'>认知地图未加载</span>"),

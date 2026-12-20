@@ -52,11 +52,19 @@ class TerrainBuilder {
     return out;
   }
 
-  /** 把单元目录 + 单元详情汇总成地形节点与边。 */
-  async build() {
+  /** 把单元目录 + 单元详情汇总成地形节点与边。
+   *  opts.domains: 只保留这些域(数组,元素是域编号字符串);不给就是全部。
+   *  ⚠ **边也要一起过滤** —— 只过滤节点会留下指向不可见节点的悬空边,
+   *    图例里的边数与实际画出来的不一致。
+   */
+  async build(opts = {}) {
+    const want = Array.isArray(opts.domains) && opts.domains.length
+      ? new Set(opts.domains.map(String))
+      : null;
     const summaries = await this.allUnits();
     const details = [];
     for (const it of summaries) {
+      if (want && !want.has(String(it.domain))) continue;
       try { details.push(await this.rpcJson("/unit/" + it.id)); } catch (_) { /* 跳过 */ }
     }
     const nodes = [];

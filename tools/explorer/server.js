@@ -194,6 +194,10 @@ async function explore(req, res) {
       unit: String(unit),
       upstream: INDEX.upstream(unit),
       downstream: INDEX.downstream(unit),
+      // 只沿「依据」的那一套:可信度只沿依据传递,所以"站在谁的肩上"
+      // 要看这一组,而不是把「参见」「取代」混进来的那一组。
+      upstreamBasis: INDEX.upstreamBasis(unit),
+      downstreamBasis: INDEX.downstreamBasis(unit),
     });
   } catch (e) {
     return json({ error: "explore failed: " + e.message }, 500);
@@ -201,9 +205,12 @@ async function explore(req, res) {
 }
 
 // GET /map(旧名 /terrain)  认知地图:引用关系、可信度与标题,供浏览器画图
+//   ?domain=4,5,6   只画这些域(节点与边一起过滤,不留悬空边)
 async function terrain(req, res) {
   try {
-    const t = await TERRAIN.build();
+    const q = new URL(req.url, "http://x").searchParams.get("domain");
+    const domains = q ? q.split(",").map((s) => s.trim()).filter(Boolean) : null;
+    const t = await TERRAIN.build(domains ? { domains } : {});
     // 标题在正文仓库里(链上只有哈希):有就带上,图上才能直接看到每个单元讲什么
     try {
       await INDEX.ensureFresh();
