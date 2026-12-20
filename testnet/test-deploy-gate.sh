@@ -148,6 +148,38 @@ echo "== 脚本整体语法 =="
 if bash -n "$SCRIPT" 2>/dev/null; then check "bash -n 通过" 0
 else echo "  ✗ bash -n 失败"; fails=$((fails + 1)); fi
 
+echo "== 远端块里不能有反引号 =="
+# 远端块是**双引号字符串**,ssh 之前 bash 会先展开它。
+# ⇒ 注释里的反引号会被**当命令执行**。
+# 2026-12-20 的部署就因为这个挂的:注释里写了一句
+#   `remote "curl ..."` ⇒ 那句被当成命令跑 ⇒ "remote: command not found"。
+python3 - "$ROOT" <<'PYEOF'
+import io, re, sys, glob
+root = sys.argv[1]
+bad = []
+for f in sorted(glob.glob(root + '/deploy/*.sh') + glob.glob(root + '/scripts/*.sh')):
+    lines = io.open(f, encoding='utf-8').read().split('\n')
+    starts = [i for i, l in enumerate(lines) if l.startswith('"${SSH[@]}" "set -e')]
+    for s in starts:
+        end = None
+        for i in range(s + 1, len(lines)):
+            st = lines[i].strip()
+            if st.endswith('"') and not st.startswith('#'):
+                end = i
+                break
+        if end is None:
+            continue
+        for i in range(s, end + 1):
+            if '`' in lines[i]:
+                bad.append('%s:%d  %s' % (f.replace(root + '/', ''), i + 1, lines[i].strip()[:70]))
+if bad:
+    sys.stderr.write('\n'.join(bad) + '\n')
+    sys.stderr.write('远端块(双引号字符串)里不能有反引号 —— 会被当成命令执行\n')
+    sys.exit(1)
+PYEOF
+check "远端块里没有反引号" $?
+
+
 echo
 if [ "$fails" = 0 ]; then
   echo "全部通过"

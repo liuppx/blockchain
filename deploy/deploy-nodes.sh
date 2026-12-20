@@ -141,8 +141,13 @@ echo "  当前:$CUR"
   #            这时 stop 返回非零是正常的,不该拦住流程。
   # 高度在**服务器上**取(节点在那儿)——这一段就在服务器上跑,直接 curl。
   # ⚠ 这一段在**远端块里**(代码跑在服务器上),所以直接 curl;
-  #   `remote` 是**本地**脚本里的 helper,远端没有 —— 2026-12-13 的部署
-  #   就是因为写成 `remote "curl ..."` 而报 "remote: command not found"。
+  #   remote 是**本地**脚本里的 helper,远端没有 —— 2026-12-13 的部署
+  #   就是因为写成 remote "curl ..." 而报 "remote: command not found"。
+  #
+  # ⚠⚠ **这一段整体是双引号字符串**,ssh 之前 bash 会先展开它。
+  #   所以**注释里也不能有反引号** —— 反引号里的内容会被当成命令执行。
+  #   2026-12-20 的部署就是这么挂的:注释里写了一句带反引号的 remote "curl ...",
+  #   于是那句被当成命令跑,报 "remote: command not found"。
   WAS_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
   sleep 8
   STILL_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
