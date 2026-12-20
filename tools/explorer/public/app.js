@@ -327,7 +327,21 @@ function bodyTitle(text) { const m = /^#\s+(.+)$/m.exec(text); return m ? m[1].t
 //   esc(s)           HTML 转义
 //   mdInline(s)      行内 markdown + DOI/ISBN 自动链接化
 //   splitSections(t) 按 `## ` 把正文切成节
-const { esc, mdInline, splitSections } = window.ZXMd;
+// ⚠ 用 window.ZXMd 的兜底副本:md-util.js 万一没加载上(CDN 缓存了旧 index.html
+//   但 app.js 是新的,或 vice versa),这里不至于让**整个应用**崩掉。
+//   正常路径下用的是 md-util.js 那份(浏览器端与 node 测试共用同一份实现)。
+const ZXMd = window.ZXMd || (() => {
+  const escFallback = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return {
+    esc: escFallback,
+    mdInline: (s) => escFallback(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "<a href='$2' rel='noopener noreferrer' target='_blank'>$1</a>"),
+    splitSections: () => [],
+  };
+})();
+const { esc, mdInline, splitSections } = ZXMd;
 function renderMd(text) {
   const lines = text.replace(/\r\n/g, "\n").split("\n"), out = [];
   let i = 0;
