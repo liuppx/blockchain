@@ -101,7 +101,13 @@ if [ "$SKIP_BUILD" = 0 ]; then
     # 非交互 ssh 不读 ~/.profile,rustup 装的 cargo 不在 PATH 上:显式加载
     [ -f \"\$HOME/.cargo/env\" ] && . \"\$HOME/.cargo/env\"
     command -v cargo >/dev/null || { echo '服务器上没有 cargo:先跑 deploy/install-rust.sh' >&2; exit 1; }
-    (cd node && cargo build --release --locked)
+    # ⚠ **限制并行度**:这台机器 72 核 / 32 GB(cargo 默认每个核一个 rustc,
+    #   每个吃 1–2 GB ⇒ 需要 70–140 GB,会把机器压到 swap 风暴、
+    #   sshd 拒绝新连接、链的 RPC 也不答)。
+    #   2026-12-20 就是这么把生产节点机搞挂的(ping 通但端口全不通,持续 1.5 小时)。
+    #   ⇒ 最多 8 个并行:8 × 1.5 GB ≈ 12 GB,留得下内存给节点自己。
+    #   CARGO_BUILD_JOBS 可以按机器调;调大之前先看 free -m。
+    (cd node && cargo build --release --locked --jobs \"\${CARGO_BUILD_JOBS:-8}\")
     test -x node/target/release/node
     echo \"  编好的二进制:\$(ls -l node/target/release/node | awk '{print \$5}') 字节\"
     mkdir -p '$TGT/bin' '$TGT/scripts' '$TGT/tools/explorer'
