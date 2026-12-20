@@ -119,6 +119,14 @@
     setViewHTML("<span class='mut'>读取知识图…</span>");
     let data = null, derivation = null;
     try {
+      // 领域中文名由 app.js 的 loadDomains() 异步载入(读词表 + 问链上哪些已激活)。
+      // 等它一下,否则页面可能只显示"域 4"而不是"物理"。
+      try {
+        if (window.ZXApp && window.ZXApp.loadDomains && window.ZXApp.DOMAIN_ZH
+            && !Object.keys(window.ZXApp.DOMAIN_ZH).length) {
+          await window.ZXApp.loadDomains();
+        }
+      } catch (_) { /* 取不到就只显示编号 */ }
       const [d, der] = await Promise.all([
         fetch("/map").then((r) => r.json()),
         fetch("/ns/v1/derivation.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
