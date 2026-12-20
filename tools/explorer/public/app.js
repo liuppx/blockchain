@@ -15,7 +15,6 @@ async function j(path) {
   return r.json();
 }
 const el = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c]));
 const short = (h) => h && h.length > 16 ? h.slice(0,10) + "…" + h.slice(-6) : (h||"");
 function setView(html) { el("view").innerHTML = "<div class='body'>" + html + "</div>"; }
 function card(k, v) { return `<div class='card'><div class='k'>${k}</div><div class='v'>${v}</div></div>`; }
@@ -309,13 +308,12 @@ async function fetchBody(hash) {
   return p;
 }
 function bodyTitle(text) { const m = /^#\s+(.+)$/m.exec(text); return m ? m[1].trim() : ""; }
-// Minimal, escape-first markdown (headings, tables, lists, quotes, code, **bold**, `code`, links).
-function mdInline(s) {
-  return esc(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "<a href='$2' rel='noopener noreferrer' target='_blank'>$1</a>");
-}
+// 行内 markdown、按节切分与转义:**在 md-util.js 里**(浏览器端与 node 测试共用一份,
+// 免得测试里复制的那份与实现不一致)。下面这三个名字直接用共用模块的。
+//   esc(s)           HTML 转义
+//   mdInline(s)      行内 markdown + DOI/ISBN 自动链接化
+//   splitSections(t) 按 `## ` 把正文切成节
+const { esc, mdInline, splitSections } = window.ZXMd;
 function renderMd(text) {
   const lines = text.replace(/\r\n/g, "\n").split("\n"), out = [];
   let i = 0;

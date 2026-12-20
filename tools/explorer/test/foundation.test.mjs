@@ -101,69 +101,31 @@ test("「覆盖」:unreferenced 只数真正没人依据的单元", () => {
   assert.equal(byDomain.get("1").unreferenced, 1);    // #14
 });
 
-// ---- 2. 纯函数:从 app.js 里搬出来的(与 app.js 的实现逐字一致) -------------------------
-// 这两个函数在 app.js 里(浏览器端);这里复制一份做测试。
-// ⚠ 若 app.js 改了,这里要跟着改 —— 或者把 app.js 的这两个函数抽到共用模块。
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-function mdInline(s) {
-  return esc(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "<a href='$2' rel='noopener noreferrer' target='_blank'>$1</a>");
-}
-// 新增:DOI / ISBN 自动链接化
-function mdInlineWithCitations(s) {
-  return mdInline(s)
-    // ⚠ DOI 末尾的标点(中文句号、逗号、句点)不能进链接:
-  //   "见 doi:10.1113/jphysiol.2005.095448。" 里的 "。" 会被 [^...]+ 吃掉。
-  //   ⇒ 抓完之后把尾部的标点剥掉,留在链接外面。
-  .replace(/\bdoi:\s*(10\.\d{4,9}\/[^\s<>()\[\]"']+)/gi,
-      (m, doi) => {
-        // 尾部标点:ASCII 的 . , ; : ! ? 与**中文全角标点**(。,、;:!?)
-        const trimmed = doi.replace(/[.,;:!?)\]}]+$/, "").replace(/[。，、；：！？）】》」』]+$/, "");
-        const tail = doi.slice(trimmed.length);
-        return `<a href='https://doi.org/${trimmed}' rel='noopener noreferrer' target='_blank'>doi:${trimmed}</a>${tail}`;
-      })
-    .replace(/\bISBN\s*([0-9Xx-]{10,17})\b/gi,
-      (m, isbn) => `<a href='https://search.worldcat.org/search?q=bn%3A${isbn}' rel='noopener noreferrer' target='_blank'>ISBN ${isbn}</a>`);
-}
-function splitSections(text) {
-  const lines = String(text).replace(/\r\n/g, "\n").split("\n");
-  const out = [];
-  // 前导的"# 标题"与元信息表不算一节 ⇒ 先吃掉,再有"## "才起一节。
-  // 没有 "## " 的正文 ⇒ 返回**一节**(标题为空),而不是一个前导空节 + 一节。
-  let cur = null;
-  for (const l of lines) {
-    const m = /^##\s+(.*)$/.exec(l);
-    if (m) { if (cur) out.push(cur); cur = { title: m[1].trim(), body: [] }; }
-    else if (cur) cur.body.push(l);
-  }
-  if (cur) out.push(cur);
-  return out;
-}
+// ---- 2. 纯函数:直接用 public/md-util.js 那一份(浏览器端也用它) ---------------------
+// ⚠ 不要在测试里复制实现 —— 复制的那份迟早与实现不一致。
+//   md-util.js 同时被 app.js(浏览器)与本测试(node)用。
+const { mdInline, splitSections } = require(join(here, "../public/md-util.js"));
 
 test("DOI 自动链接化:doi:10.xxxx/yyy 变成 doi.org 链接", () => {
-  const html = mdInlineWithCitations("见 doi:10.1007/978-3-319-44738-4_3 这个章");
+  const html = mdInline("见 doi:10.1007/978-3-319-44738-4_3 这个章");
   assert.match(html, /href='https:\/\/doi\.org\/10\.1007\/978-3-319-44738-4_3'/);
   assert.match(html, />doi:10\.1007\/978-3-319-44738-4_3</);
 });
 
 test("DOI 链接化:不破坏已有的 Markdown 链接与粗体", () => {
-  const html = mdInlineWithCitations("**粗体** 与 [文字](https://example.com/a)");
+  const html = mdInline("**粗体** 与 [文字](https://example.com/a)");
   assert.match(html, /<b>粗体<\/b>/);
   assert.match(html, /href='https:\/\/example\.com\/a'/);
 });
 
 test("ISBN 自动链接化", () => {
-  const html = mdInlineWithCitations("(ISBN 9783319447384)");
+  const html = mdInline("(ISBN 9783319447384)");
   assert.match(html, /ISBN 9783319447384/);
   assert.match(html, /worldcat\.org/);
 });
 
 test("DOI 里的标点不被吞进链接", () => {
-  const html = mdInlineWithCitations("见 doi:10.1113/jphysiol.2005.095448。");
+  const html = mdInline("见 doi:10.1113/jphysiol.2005.095448。");
   assert.match(html, /href='https:\/\/doi\.org\/10\.1113\/jphysiol\.2005\.095448'/);
   assert.ok(!html.includes("095448。"), "句号不该在链接里");
 });
