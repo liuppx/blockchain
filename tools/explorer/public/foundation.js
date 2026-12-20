@@ -154,10 +154,14 @@
       与<b>各领域自己的地基</b>(大模型应用 · 健身 · 教育内部的原理)。</p>
       <div class='grid'>
         ${card("基础层单元", found.length)}
-        ${card("其中基础学科", baseUnits.length)}
-        ${card("已有人核验", verified.length + " / " + found.length)}
-        ${card("跨域连接", cross.length)}
-      </div>`;
+        ${card("其中基础学科", baseUnits.length + " 个(物理 " + baseUnits.filter((n) => n.domain === "4").length
+             + " · 生物 " + baseUnits.filter((n) => n.domain === "5").length
+             + " · 数学 " + baseUnits.filter((n) => n.domain === "6").length + ")")}
+        ${card("有人核验过", verified.length + " / " + found.length)}
+        ${card("跨域连接", cross.length + " 条")}
+      </div>
+      ${!verified.length ? `<p class='mut'>这一层<b>还没有人核验过</b> —— 三维图上它们就是一片矮丘。
+      地基没立住,上面的一律抬不起来(有效可信度取所依据单元的最小值)。</p>` : ""}`;
 
     // ② 分层定义表
     const layers = `
