@@ -1,0 +1,112 @@
+{
+  "kind": "derivation",
+  "version": 1,
+  "note": "基础学科层与领域层之间**计划中**的连接。来源:各域 README 的「支撑谁」表与 RUNBOOK 的附录。链上补了跨域「依据」之后,这些关系就变成实线。",
+  "domains": [
+    {
+      "id": "4",
+      "name_zh": "物理",
+      "dir": "physics"
+    },
+    {
+      "id": "5",
+      "name_zh": "生物",
+      "dir": "biology"
+    },
+    {
+      "id": "6",
+      "name_zh": "数学",
+      "dir": "math"
+    }
+  ],
+  "relations": [
+    {
+      "foundation": "base-torque",
+      "domain": 4,
+      "target": 3,
+      "target_title": "核心稳定",
+      "why": "\"收紧躯干\"\"膝盖同向\"没有解释",
+      "source": "docs/pilot/base-science/physics/README.md"
+    },
+    {
+      "foundation": "base-torque",
+      "domain": 4,
+      "target": 4,
+      "target_title": "关节的稳定与灵活",
+      "why": "\"收紧躯干\"\"膝盖同向\"没有解释",
+      "source": "docs/pilot/base-science/physics/README.md"
+    },
+    {
+      "foundation": "base-balance",
+      "domain": 4,
+      "target": 4,
+      "target_title": "关节的稳定与灵活",
+      "why": "同上",
+      "source": "docs/pilot/base-science/physics/README.md"
+    },
+    {
+      "foundation": "base-work-energy",
+      "domain": 4,
+      "target": 1,
+      "target_title": "渐进超负荷",
+      "why": "\"超量恢复\"里的\"消耗与补充\"是空的(间接)",
+      "source": "docs/pilot/base-science/physics/README.md"
+    },
+    {
+      "foundation": "base-work-energy",
+      "domain": 4,
+      "target": 2,
+      "target_title": "超量恢复",
+      "why": "\"超量恢复\"里的\"消耗与补充\"是空的",
+      "source": "docs/pilot/base-science/physics/README.md"
+    },
+    {
+      "foundation": "base-muscle-force",
+      "domain": 5,
+      "target": 3,
+      "target_title": "核心稳定",
+      "why": "\"用力\"没有来源",
+      "source": "docs/pilot/base-science/biology/README.md"
+    },
+    {
+      "foundation": "base-energy-stores",
+      "domain": 5,
+      "target": 1,
+      "target_title": "渐进超负荷",
+      "why": "\"糖原过冲\"\"疲劳\"没有机制",
+      "source": "docs/pilot/base-science/biology/README.md"
+    },
+    {
+      "foundation": "base-energy-stores",
+      "domain": 5,
+      "target": 2,
+      "target_title": "超量恢复",
+      "why": "\"糖原过冲\"\"疲劳\"没有机制",
+      "source": "docs/pilot/base-science/biology/README.md"
+    },
+    {
+      "foundation": "base-probability",
+      "domain": 6,
+      "target": 13,
+      "target_title": "采样与温度",
+      "why": "温度调整的就是分布;频率≠概率",
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+    },
+    {
+      "foundation": "base-probability",
+      "domain": 6,
+      "target": 12,
+      "target_title": "预测下一个词元",
+      "why": "计算下一个词元的分数或概率分布",
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+    },
+    {
+      "foundation": "base-function",
+      "domain": 6,
+      "target": 11,
+      "target_title": "嵌入",
+      "why": "\"意思相近的文字,向量也相近\"——若要讲\"相似度怎么定义\"",
+      "source": "docs/RUNBOOK-STRUCTURE-2026-12-12.md"
+    }
+  ]
+}

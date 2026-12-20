@@ -305,11 +305,16 @@ class KnowledgeIndex {
 
   /** 缺口:没有任何单元依据它、也没人核验它——可以填的"山谷"。 */
   gaps(opts = {}) {
-    const { byId } = this.graph();
+    const { byId, up } = this.graph();
     const out = [];
     for (const u of this.units) {
       const id = String(u.id);
-      const citedBy = (u.cited_by || []).filter((e) => e.kind === "basis").length;
+      // ⚠ 不能用 `u.cited_by`:RPC 的 /units 列表**不返回** cited_by 字段,
+      //   所以它恒为 undefined ⇒ citedBy 恒为 0 ⇒ 任何"没人核验"的单元
+      //   都被判成缺口,哪怕它被好几个单元依据着。
+      //   (2026-12-20 实测:17 个"缺口"里有 9 个其实有被依据。)
+      //   `up` 这张反向索引是 graph() 建的:key = 被引用的单元,value 里是引用方。
+      const citedBy = (up.get(id) || []).filter((e) => e.kind === "basis").length;
       const passes = Number((u.credibility || {}).passes || 0);
       if (citedBy === 0 && passes === 0) {
         out.push({
@@ -327,7 +332,7 @@ class KnowledgeIndex {
 
   /** 按领域的覆盖情况:每个领域有多少单元、多少已确立、多少无人依据。 */
   coverage() {
-    const { byId } = this.graph();
+    const { byId, up } = this.graph();
     const domains = new Map();
     for (const u of this.units) {
       const d = String(u.domain);
@@ -336,7 +341,8 @@ class KnowledgeIndex {
       e.total += 1;
       e.layers[u.layer] = (e.layers[u.layer] || 0) + 1;
       const passes = Number((u.credibility || {}).passes || 0);
-      const citedBy = (u.cited_by || []).filter((x) => x.kind === "basis").length;
+      // 同上:用反向索引,不用 u.cited_by(RPC 不返回那个字段)
+      const citedBy = (up.get(String(u.id)) || []).filter((x) => x.kind === "basis").length;
       if (passes > 0) e.established += 1;
       if (citedBy === 0 && passes === 0) e.unreferenced += 1;
     }
