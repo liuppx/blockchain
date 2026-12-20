@@ -139,10 +139,13 @@ echo "  当前:$CUR"
   #   在出块 → stop 必须成功;**认不出**(返回非零)就是危险,必须停手。
   #   不在出块 → 节点本来就没在跑(早就崩了),部署是想把它拉起来,
   #            这时 stop 返回非零是正常的,不该拦住流程。
-  # 高度要在**服务器上**取(节点在那儿);remote 与脚本其它地方一致。
-  WAS_UP="$(remote "curl -s --max-time 5 http://127.0.0.1:9221/height" | tr -dc 0-9)"
+  # 高度在**服务器上**取(节点在那儿)——这一段就在服务器上跑,直接 curl。
+  # ⚠ 这一段在**远端块里**(代码跑在服务器上),所以直接 curl;
+  #   `remote` 是**本地**脚本里的 helper,远端没有 —— 2026-12-13 的部署
+  #   就是因为写成 `remote "curl ..."` 而报 "remote: command not found"。
+  WAS_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
   sleep 8
-  STILL_UP="$(remote "curl -s --max-time 5 http://127.0.0.1:9221/height" | tr -dc 0-9)"
+  STILL_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
   if [ -n "$WAS_UP" ] && [ -n "$STILL_UP" ] && [ "$STILL_UP" -gt "$WAS_UP" ]; then
     echo '  部署前链在出块 → 停掉它'
     ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
@@ -159,9 +162,9 @@ echo "  当前:$CUR"
   #
   # 所以加一道**独立于进程识别**的判据:**链还在不在出块**。
   # 高度在涨 = 还有节点活着 = 停不掉 = 绝不能起新版本。
-  H_PRE="$(remote "curl -s --max-time 5 http://127.0.0.1:9221/height" | tr -dc 0-9)"
+  H_PRE="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
   sleep 12
-  H_POST="$(remote "curl -s --max-time 5 http://127.0.0.1:9221/height" | tr -dc 0-9)"
+  H_POST="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
   echo "  停后高度: ${H_PRE:-?} → ${H_POST:-?}"
   if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; then
     echo '!! 停掉之后链还在出块 —— 旧节点**没停掉**(stop 认不出它们)。' >&2

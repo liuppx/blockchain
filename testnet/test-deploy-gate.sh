@@ -24,15 +24,16 @@ check() { # 说明
 check_gate() { # 脚本路径 闸里那几行的匹配式
   local script="$1" pattern="$2" label="$3"
   local lines
-  lines="$(grep -nE "$pattern" "$script" | sed 's/^[0-9]*://')"
+  # **留着行号**:check_gate_remote 要靠它判断某行在不在远端块里。
+  lines="$(grep -nE "$pattern" "$script")"
   if [ -z "$lines" ]; then
     echo "  ✗ $label:没找到闸"
     fails=$((fails + 1))
     return
   fi
-  echo "$lines" | sed 's/^/      /'
-  check_gate_vars "$script" "$lines" "$label"
-  check_gate_remote "$lines" "$label"
+  echo "$lines" | sed 's/^[0-9]*://' | sed 's/^/      /'
+  check_gate_vars "$script" "$(printf '%s\n' "$lines" | sed 's/^[0-9]*://')" "$label"
+  check_gate_remote "$script" "$lines" "$label"
 }
 
 check_gate_vars() { # 脚本 闸的行 标签
@@ -60,15 +61,72 @@ check_gate_vars() { # 脚本 闸的行 标签
   fi
 }
 
-check_gate_remote() { # 闸的行 标签
-  local lines="$1" label="$2" bad
-  bad="$(printf '%s\n' "$lines" | grep 'curl' | grep -v 'remote' | grep -v '^[[:space:]]*#')"
+# 判断一行在不在**远端块**里。
+# 远端块 = `"${SSH[@]}" "set -e` 起、到那行以 `  "` 结束的一段;
+# 那一段里的代码**跑在服务器上**,所以里面的 curl 直接 curl(服务器就是本机)。
+# 2026-12-13 的部署事故:闸在远端块里却写成 `remote "curl ..."` →
+#   "remote: command not found" → 部署在停节点之前退出。
+# 找出**包含指定行号**的那个远端块。
+# deploy-nodes.sh 里有好几个 ssh 块(拉源码、编创世、升级…),
+# 闸在其中一个里 —— 必须找**包含它**的那个,不能取第一个。
+remote_block_containing() { # 脚本 目标行 → "起 止"
+  local script="$1" want="$2" start end
+  while IFS= read -r start; do
+    # 块的结束:第一行**不以两个空格开头**的行(块里的命令都缩进两格),
+    # 但块内的注释/空行也可能不以两格开头 —— 所以再要求那一行**非空**。
+    # ⚠ 不能用"以双引号结尾"来判:块内的一行 `WAS_UP="$(curl ...)"` 也以双引号结尾。
+    end="$(awk -v s="$start" 'NR>s && !/^  / && NF>0 {print NR; exit}' "$script")"
+    [ -z "$end" ] && end="$(awk -v s="$start" 'NR>s && NF>0 {print NR; exit}' "$script")"
+    if [ -n "$end" ] && [ "$want" -ge "$start" ] && [ "$want" -le "$end" ]; then
+      echo "$start $end"
+      return
+    fi
+  done <<< "$(grep -nF '"${SSH[@]}" "set -e' "$script" | cut -d: -f1)"
+  echo " "
+}
+
+check_gate_remote() { # 脚本 闸的行(带行号) 标签
+  local script="$1" lines="$2" label="$3" bad="" ln body
+  local bounds start end first
+  first="$(printf '%s\n' "$lines" | grep -E '^[0-9]+:' | head -1 | cut -d: -f1)"
+  bounds="$(remote_block_containing "$script" "$first")"
+  start="${bounds%% *}"; end="${bounds##* }"
+  if [ -z "$start" ] || [ -z "$end" ]; then
+    # 没有远端块(比如 activate-domain.sh 用的是 remote() helper,顶层调用)
+    while IFS= read -r ln; do
+      body="$(printf '%s\n' "$lines" | grep "^${ln}:" | sed "s/^${ln}://")"
+      case "$body" in *curl*) ;; *) continue ;; esac
+      case "$body" in
+        *remote*) ;;
+        *) bad="$bad\n      第 $ln 行(顶层调用,必须走 remote):$body" ;;
+      esac
+    done <<< "$(printf '%s\n' "$lines" | grep -E '^[0-9]+:' | cut -d: -f1)"
+    if [ -z "$bad" ]; then
+      check "$label:闸里的 curl 都走 remote" 0
+    else
+      echo "  ✗ $label:curl 用错了作用域:"; printf "$bad\n" | sed 's/^/  /'; fails=$((fails + 1))
+    fi
+    return
+  fi
+  echo "    远端块:第 ${start}-${end} 行(里面的 curl 直接 curl,外面的要走 remote)"
+  while IFS= read -r ln; do
+    body="$(printf '%s\n' "$lines" | grep "^${ln}:" | sed "s/^${ln}://")"
+    case "$body" in *curl*) ;; *) continue ;; esac
+    if [ "$ln" -ge "$start" ] && [ "$ln" -le "$end" ]; then
+      case "$body" in
+        *remote*) bad="$bad\n      第 $ln 行(远端块里不该用 remote):$body" ;;
+      esac
+    else
+      case "$body" in
+        *remote*) ;;
+        *) bad="$bad\n      第 $ln 行(本地块里必须走 remote):$body" ;;
+      esac
+    fi
+  done <<< "$(printf '%s\n' "$lines" | grep -E '^[0-9]+:' | cut -d: -f1)"
   if [ -z "$bad" ]; then
-    check "$label:闸里的 curl 都走 remote" 0
+    check "$label:闸里的 curl 按所在块取高度(远端直接 curl / 本地走 remote)" 0
   else
-    echo "  ✗ $label:有 curl 没走 remote(会在本机取高度,永远取不到):"
-    printf '%s\n' "$bad" | sed 's/^/      /'
-    fails=$((fails + 1))
+    echo "  ✗ $label:curl 用错了作用域:"; printf "$bad\n" | sed 's/^/  /'; fails=$((fails + 1))
   fi
 }
 
