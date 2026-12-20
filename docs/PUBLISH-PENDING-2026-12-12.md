@@ -34,7 +34,7 @@
 source ~/.zshrc
 export ZHIXING_KEYSTORE_PASSWORD=$BOB_PW
 export ZHIXING_RPC_TOKEN=$ZHIXING_RPC_TOKEN
-./tools/zx --account 2 --key /Users/liuxin2/Downloads/zhixing-keystore-bob-2026-11-26.json --yes \
+./tools/zx --account 2 --key "$ZHIXING_KEY" --yes \
   revise docs/pilot/fitness/base-supercompensation.md --unit 2 --source model:claude-opus-5-5
 ```
 

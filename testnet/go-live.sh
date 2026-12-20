@@ -25,7 +25,9 @@ case "$DOMAIN" in
   *) echo "用法:$0 [4|5|6]" >&2; exit 2 ;;
 esac
 
-KEY="${ZHIXING_KEY:-/Users/liuxin2/Downloads/zhixing-keystore-bob-2026-11-26.json}"
+# 密钥路径从环境变量来,不写死本地路径(仓库不该出现任何人的本机目录)
+: "${ZHIXING_KEY:?要设 ZHIXING_KEY(该账户的 keystore 文件路径)}"
+KEY="$ZHIXING_KEY"
 ACCT="${ZHIXING_ACCOUNT:-2}"
 export ZHIXING_KEYSTORE_PASSWORD="${ZHIXING_KEYSTORE_PASSWORD:-$BOB_PW}"
 export ZHIXING_RPC_TOKEN="${ZHIXING_RPC_TOKEN:?要设 ZHIXING_RPC_TOKEN}"

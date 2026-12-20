@@ -9,7 +9,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-KEY="${ALICE_KEY:-/Users/liuxin2/Downloads/zhixing-keystore-2026-11-26 (1).json}"
+: "${ALICE_KEY:?要设 ALICE_KEY(该账户的 keystore 文件路径)}"
+KEY="$ALICE_KEY"
 UNITS="${1:-17,18,19,20,21,22,23,24,25,26}"
 
 export ZHIXING_KEYSTORE_PASSWORD="${ALICE_PW:?ALICE_PW 没设置}"

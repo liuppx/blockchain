@@ -10,11 +10,14 @@ source ~/.zshrc
 export ZHIXING_RPC_TOKEN=$ZHIXING_RPC_TOKEN
 ```
 
-| 用途 | 密钥 | 口令 |
+| 用途 | 密钥(路径由环境变量给) | 口令 |
 |---|---|---|
-| 发布单元(bob,账户 2) | `/Users/liuxin2/Downloads/zhixing-keystore-bob-2026-11-26.json` | `$BOB_PW` |
-| 核验(amy,账户 4) | `/Users/liuxin2/Downloads/zhixing-keystore-amy-2026-11-27.json` | `$AMY_PW` |
-| 核验(rose,账户 5) | `/Users/liuxin2/Downloads/zhixing-keystore-rose-2026-11-28.json` | `$JACK_PW` |
+| 发布单元(bob,账户 2) | `$ZHIXING_KEY` | `$BOB_PW` |
+| 核验(amy,账户 4) | `$ZHIXING_KEY` | `$AMY_PW` |
+| 核验(rose,账户 5) | `$ZHIXING_KEY` | `$JACK_PW` |
+
+> 密钥文件是**每个成员自己**的本机文件,仓库里不写死任何人的路径;
+> 用哪个文件由运行的人通过环境变量指定。
 
 ---
 
@@ -62,7 +65,7 @@ curl -s https://blockchain.yeying.pub/rpc/domains?format=json
 
 ```sh
 export ZHIXING_KEYSTORE_PASSWORD=$BOB_PW
-./tools/zx --account 2 --key /Users/liuxin2/Downloads/zhixing-keystore-bob-2026-11-26.json --yes \
+./tools/zx --account 2 --key "$ZHIXING_KEY" --yes \
   publish docs/pilot/base-science/physics --domain 4
 ```
 
@@ -80,11 +83,11 @@ curl -s 'https://blockchain.yeying.pub/rpc/units?limit=100&format=json' \
 
 ```sh
 export ZHIXING_KEYSTORE_PASSWORD=$AMY_PW
-./tools/zx --account 4 --key /Users/liuxin2/Downloads/zhixing-keystore-amy-2026-11-27.json --yes \
+./tools/zx --account 4 --key "$ZHIXING_KEY" --yes \
   verify --unit <N> --version 1 --pass --note <说明文件>
 
 export ZHIXING_KEYSTORE_PASSWORD=$JACK_PW
-./tools/zx --account 5 --key /Users/liuxin2/Downloads/zhixing-keystore-rose-2026-11-28.json --yes \
+./tools/zx --account 5 --key "$ZHIXING_KEY" --yes \
   verify --unit <N> --version 1 --pass --note <说明文件>
 ```
 

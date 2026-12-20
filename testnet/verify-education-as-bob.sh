@@ -10,7 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-KEY="${BOB_KEY:-/Users/liuxin2/Downloads/zhixing-keystore-bob-2026-11-26.json}"
+: "${BOB_KEY:?要设 BOB_KEY(该账户的 keystore 文件路径)}"
+KEY="$BOB_KEY"
 UNITS="${1:-17,18,19,20,21,22,23,24,25,26}"
 
 export ZHIXING_KEYSTORE_PASSWORD="${BOB_PW:?BOB_PW 没设置}"

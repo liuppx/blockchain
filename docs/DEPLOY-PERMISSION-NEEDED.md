@@ -13,8 +13,7 @@
 
 ## 改法
 
-文件:`/Users/liuxin2/Workspace/opensource/blockchain/.claude/settings.local.json`
-(它在 `.gitignore` 里,不会进 git。)
+文件:仓库里的 `.claude/settings.local.json`(它在 `.gitignore` 里,不会进 git)
 
 把 `allow` 列表改成这样(在现有的 `deploy-explorer.sh` 那几条后面加):
 
@@ -38,7 +37,7 @@
 这三步我这边跑不了,你直接跑也行:
 
 ```sh
-cd /Users/liuxin2/Workspace/opensource/blockchain
+cd <仓库路径>
 source ~/.zshrc
 
 bash deploy/deploy-nodes.sh          # ① 部署节点(约 5–10 分钟,含编译与重放)
