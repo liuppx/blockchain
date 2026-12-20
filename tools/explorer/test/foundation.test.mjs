@@ -216,9 +216,29 @@ function crossDomainEdges(nodes, edges) {
     return a && b && a !== b;
   });
 }
-function relationSettled(rel, edges) {
-  const want = String(rel.target);
-  return (edges || []).some((e) => String(e.to) === want && e.kind === "basis");
+function titleMatches(want, got) {
+  if (!want || !got) return false;
+  const w = String(want).trim(), g = String(got).trim();
+  return w === g || g.startsWith(w) || w.startsWith(g);
+}
+function relationSettled(rel, edges, nodes) {
+  const wantId = String(rel.target);
+  const wantTitle = String(rel.target_title || "");
+  const byId = new Map((nodes || []).map((n) => [String(n.id), n]));
+  const baseIds = new Set();
+  for (const n of nodes || []) {
+    if (String(n.id) === String(rel.foundation)) baseIds.add(String(n.id));
+    else if (titleMatches(rel.title, n.title)) baseIds.add(String(n.id));
+  }
+  if (!baseIds.size) return false;
+  return (edges || []).some((e) => {
+    if (e.kind !== "basis") return false;
+    if (!baseIds.has(String(e.to))) return false;
+    const from = byId.get(String(e.from));
+    if (!from) return false;
+    if (String(from.id) === wantId) return true;
+    return titleMatches(wantTitle, from.title);
+  });
 }
 function parseEvidence(bodyText) {
   const rows = [];
@@ -260,11 +280,22 @@ test("跨域的边:基础学科 → 领域的那种", () => {
 });
 
 test("推导关系:链上已有依据就是'已建立'", () => {
-  const edges = [{ from: "6", to: "13", kind: "basis" }];
-  assert.equal(relationSettled({ target: 13 }, edges), true);
-  assert.equal(relationSettled({ target: 12 }, edges), false);
+  const nodes = [{ id: "13", title: "采样与温度" }, { id: "43", title: "概率:频率不是概率" }];
+  const edges = [{ from: "13", to: "43", kind: "basis" }];
+  const rel = { foundation: "base-probability", target: 13, target_title: "采样与温度", title: "概率:频率不是概率" };
+  assert.equal(relationSettled(rel, edges, nodes), true);
+  // 目标对不上 ⇒ 没建立
+  assert.equal(relationSettled({ ...rel, target: 12, target_title: "别的" }, edges, nodes), false);
   // 参见不算 —— 参见不传递可信度,不构成"建立"
-  assert.equal(relationSettled({ target: 5 }, [{ from: "6", to: "5", kind: "see-also" }]), false);
+  assert.equal(relationSettled(rel, [{ from: "13", to: "43", kind: "see-also" }], nodes), false);
+});
+
+test("推导关系:编号对不上时按标题认(测试网与生产链编号不同)", () => {
+  // 推导表里的编号是生产链的(13);本地链上同一个单元是 #16
+  const nodes = [{ id: "16", title: "采样与温度" }, { id: "43", title: "概率:频率不是概率" }];
+  const edges = [{ from: "16", to: "43", kind: "basis" }];
+  const rel = { foundation: "base-probability", target: 13, target_title: "采样与温度", title: "概率:频率不是概率" };
+  assert.equal(relationSettled(rel, edges, nodes), true, "标题对得上就该算已建立");
 });
 
 test("证据表:从正文里抽出论断/出处/证据强度", () => {
@@ -288,4 +319,14 @@ test("证据强度:归到可比较的桶里", () => {
   assert.equal(strengthBucket("随机对照试验 + 纵向发展研究").key, "实验");
   assert.equal(strengthBucket("共识框架(方法学)").key, "共识");
   assert.equal(strengthBucket("说不清").key, "其它");
+});
+
+test("推导关系:短名是全名的前缀也算对(「采样与温度」vs「采样与温度:…」)", () => {
+  const nodes = [
+    { id: "16", title: "采样与温度:从概率分布里选出下一个词元" },
+    { id: "43", title: "概率:频率不是概率" },
+  ];
+  const edges = [{ from: "16", to: "43", kind: "basis" }];
+  const rel = { foundation: "base-probability", target: 13, target_title: "采样与温度", title: "概率:频率不是概率" };
+  assert.equal(relationSettled(rel, edges, nodes), true);
 });

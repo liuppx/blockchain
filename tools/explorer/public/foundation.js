@@ -46,10 +46,42 @@
     });
   }
   /** 某条推导关系在链上是否已经成立(有实线依据)。 */
-  function relationSettled(rel, edges) {
-    const want = String(rel.target);
-    return (edges || []).some((e) =>
-      String(e.to) === want && e.kind === "basis");
+  /** 标题对得上吗。
+   *  推导表里的 target_title 是**短名**(「采样与温度」),
+   *  链上单元的标题是**全名**(「采样与温度:从概率分布里选出下一个词元」)
+   *  ⇒ 一头一尾对上就算:短名是全名的前缀。
+   */
+  function titleMatches(want, got) {
+    if (!want || !got) return false;
+    const w = String(want).trim(), g = String(got).trim();
+    return w === g || g.startsWith(w) || w.startsWith(g);
+  }
+
+  /** 某条推导关系在链上是否已经成立(有实线依据)。
+   *  判据:链上有个单元,**编号**或**标题**与这条推导的目标对得上,
+   *  而且它有一条「依据」指向那个基础学科单元。
+   *  ⚠ 编号对得上是最强的证据;标题对得上是兜底 —— 测试网与生产链的编号不一样,
+   *  但单元是同一个。(推导表里的编号是生产链的。)
+   */
+  function relationSettled(rel, edges, nodes) {
+    const wantId = String(rel.target);
+    const wantTitle = String(rel.target_title || "");
+    const byId = new Map((nodes || []).map((n) => [String(n.id), n]));
+    const baseIds = new Set();
+    for (const n of nodes || []) {
+      // 基础学科那一端:按编号或标题认
+      if (String(n.id) === String(rel.foundation)) baseIds.add(String(n.id));
+      else if (titleMatches(rel.title, n.title)) baseIds.add(String(n.id));
+    }
+    if (!baseIds.size) return false;
+    return (edges || []).some((e) => {
+      if (e.kind !== "basis") return false;
+      if (!baseIds.has(String(e.to))) return false;
+      const from = byId.get(String(e.from));
+      if (!from) return false;
+      if (String(from.id) === wantId) return true;
+      return titleMatches(wantTitle, from.title);
+    });
   }
 
   // ---- 出处与证据:从单元正文里抽出来 --------------------------------------------------
@@ -140,8 +172,8 @@
 
     // ③ 依赖全景
     const rels = (derivation && derivation.relations) || [];
-    const settled = rels.filter((r) => relationSettled(r, edges));
-    const planned = rels.filter((r) => !relationSettled(r, edges));
+    const settled = rels.filter((r) => relationSettled(r, edges, nodes));
+    const planned = rels.filter((r) => !relationSettled(r, edges, nodes));
     const relRows = (list, plannedFlag) => list.map((r) => {
       // 基础学科单元在链上的 id 与文档里的文件名不是一回事(链上还没有它们,
       // 激活后才会有)。⇒ 先按链上 id 找,找不到就按**文档文件名**找。
