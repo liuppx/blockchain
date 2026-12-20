@@ -125,3 +125,45 @@ curl -s 'https://blockchain.yeying.pub/rpc/height?format=json'
 我该先查。
 
 **⇒ 已修**:deploy-nodes.sh 的构建现在带 `--jobs 8`。
+
+
+## 追加:22:55 的观测(机器开始拒绝新连接)
+
+```
+ping 10 次        0% 丢包,32.5ms,无抖动        ← 网络栈完全正常
+TCP 10022 握手    ESTABLISHED                    ← 内核在 accept
+ssh                "Connection timed out during banner exchange"
+ssh (从旧机)       Operation timed out
+TCP 22            Connection refused
+隧道进程           systemd 已重启过(PID 变了),新连接同样超时
+```
+
+**⇒ 内核还在收连接,但 sshd 起不来/发不出 banner** —— accept 队列被塞满,
+或 sshd fork 不出来。这是**内存耗尽**的最终形态,不会自己好。
+
+**⇒ 需要硬重启**(云控制台)。重启后:
+
+```sh
+cd /root/code/blockchain && git pull origin main
+bash deploy/deploy-nodes.sh
+```
+
+**依赖**:deploy-nodes.sh 里已经加了 `--jobs 8`(PR #60)。
+**⇒ 合并 PR #60 再部署,就不会再压垮机器。**
+
+若暂时合不了,手动编也要限并行度:
+
+```sh
+cd /root/code/blockchain/node && cargo build --release --locked --jobs 8
+```
+
+## 数据安全
+
+| | |
+|---|---|
+| 链的权威状态 | 新机 `/data/zhixing-testnet` —— **我只做了编译,没碰它** |
+| 正文仓库 | 旧机 `/opt/zhixing/bodies` 有 151 份副本 |
+| genesis | `114326ee015a4817d9369b94d8bcad84060bad0a222b7a95412d61b5a2b5fd6d` |
+| 单元 | 45 个 |
+
+⇒ **硬重启不会丢任何链上数据。** 重启后核对高度与 genesis 即可。
