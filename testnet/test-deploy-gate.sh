@@ -180,6 +180,72 @@ PYEOF
 check "远端块里没有反引号" $?
 
 
+echo "== 远端块的引号与变量展开必须自洽 =="
+# 远端块是**双引号字符串**,ssh 之前 bash 会先展开它。所以:
+#   ① 块里的**裸双引号**会提前闭合外层字符串 ⇒ 后面变成本地代码 ⇒ 各种怪错;
+#   ② 块里的 $(cmd) 与 $VAR **不转义**的话,本地会先执行/展开
+#      (本机没有节点 → 取不到高度 → 变量为空 → set -u 报 unbound variable)。
+# 2026-12-13 / 2026-12-21 两次部署都栽在这上面。
+python3 - "$ROOT" <<'PYEOF'
+import io, re, sys
+script = sys.argv[1] + '/deploy/deploy-nodes.sh'
+lines = io.open(script, encoding='utf-8').read().split('\n')
+starts = [i for i, l in enumerate(lines) if l.startswith('"${SSH[@]}" "set -e')]
+problems = []
+for start in starts:
+    q = [j for j, c in enumerate(lines[start]) if c == '"']
+    if len(q) < 3:
+        problems.append('第 %d 行不是预期的远端块开头' % (start + 1))
+        continue
+    cnt = 0
+    end = None
+    for i in range(start, len(lines)):
+        l = lines[i]
+        j = 0
+        while j < len(l):
+            c = l[j]
+            if c == '\\':
+                j += 2
+                continue
+            if c == '"':
+                if i == start and j < q[2]:
+                    j += 1
+                    continue
+                if i == start and j == q[2]:
+                    cnt = 1
+                    j += 1
+                    continue
+                cnt += 1
+                if cnt == 2:
+                    end = i
+                    break
+            j += 1
+        if end is not None:
+            break
+    if end is None:
+        problems.append('第 %d 行开始的远端块没有闭合' % (start + 1))
+        continue
+    for i in range(start + 1, end):
+        body = lines[i]
+        if '"' in body.replace('\\"', ''):
+            problems.append('第 %d 行有未转义的双引号(会提前闭合外层字符串): %s'
+                            % (i + 1, body.strip()[:60]))
+        if not body.strip().startswith('#') and re.search(r'(?<!\\)\$\(', body):
+            problems.append('第 %d 行的 $( 未转义(本地会先执行): %s'
+                            % (i + 1, body.strip()[:60]))
+    # 结束行本身的裸引号必须是**全行最后一个非空白字符**。
+    # 若它在行中间 ⇒ 那行把外层字符串提前闭合了(块被截短,后面变成本地代码)。
+    tail = lines[end].rstrip()
+    bare = tail.replace('\\"', '')
+    if bare.count('"') > 1 or (bare.count('"') == 1 and not tail.endswith('"')):
+        problems.append('第 %d 行的裸引号不在行尾(提前闭合了外层字符串): %s'
+                        % (end + 1, lines[end].strip()[:60]))
+if problems:
+    sys.stderr.write('\n'.join(problems) + '\n')
+    sys.exit(1)
+PYEOF
+check "远端块的引号与变量展开自洽" $?
+
 echo
 if [ "$fails" = 0 ]; then
   echo "全部通过"

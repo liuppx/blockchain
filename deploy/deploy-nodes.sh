@@ -148,16 +148,20 @@ echo "  当前:$CUR"
   # 高度在**服务器上**取(节点在那儿)——这一段就在服务器上跑,直接 curl。
   # ⚠ 这一段在**远端块里**(代码跑在服务器上),所以直接 curl;
   #   remote 是**本地**脚本里的 helper,远端没有 —— 2026-12-13 的部署
-  #   就是因为写成 remote "curl ..." 而报 "remote: command not found"。
+  #   就是因为写成 remote 'curl ...' 而报 'remote: command not found'。
   #
   # ⚠⚠ **这一段整体是双引号字符串**,ssh 之前 bash 会先展开它。
   #   所以**注释里也不能有反引号** —— 反引号里的内容会被当成命令执行。
-  #   2026-12-20 的部署就是这么挂的:注释里写了一句带反引号的 remote "curl ...",
-  #   于是那句被当成命令跑,报 "remote: command not found"。
-  WAS_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
+  #   2026-12-20 的部署就是这么挂的:注释里写了一句带反引号的 remote 'curl ...',
+  #   于是那句被当成命令跑,报 'remote: command not found'。
+  #   同理,下面的 \$(curl ...) 必须**转义**:不转义的话本地会先执行那个 curl
+  #   (本机没有节点,取不到高度)⇒ 变量变成空 ⇒ set -u 报 'unbound variable'。
+  #   2026-12-21 的部署就挂在这一行。
+  #   ⇒ 块里的双引号也要转义,变量引用也要转义(否则本地先展开)。
+  WAS_UP=\"\$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)\"
   sleep 8
-  STILL_UP="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
-  if [ -n "$WAS_UP" ] && [ -n "$STILL_UP" ] && [ "$STILL_UP" -gt "$WAS_UP" ]; then
+  STILL_UP=\"\$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)\"
+  if [ -n \"\$WAS_UP\" ] && [ -n \"\$STILL_UP\" ] && [ \"\$STILL_UP\" -gt \"\$WAS_UP\" ]; then
     echo '  部署前链在出块 → 停掉它'
     ZHIXING_CONFIG_DIR='$CUR/config' bash '$TGT/scripts/starter.sh' stop
   else
@@ -165,19 +169,19 @@ echo "  当前:$CUR"
   fi
   # 停完再确认一次:**确认不了就不往下走**。
   #
-  # ⚠ status 的退出码**不能**直接当作"停掉了":
+  # ⚠ status 的退出码**不能**直接当作\"停掉了\":
   #   0 = 全部在跑;1 = 至少有一个停了;**2 = 认不出任何 node run 进程**
-  #       (2 不等于"停了",只等于"脚本没认出它们")
-  # 2026-12-12 那次部署,status 认不出旧节点、报"全停了"并返回成功(退出码 1),
+  #       (2 不等于\"停了\",只等于\"脚本没认出它们\")
+  # 2026-12-12 那次部署,status 认不出旧节点、报\"全停了\"并返回成功(退出码 1),
   # 于是闸放行 → 起新版本 → 旧节点占着端口 → 新节点起来就死。
   #
   # 所以加一道**独立于进程识别**的判据:**链还在不在出块**。
   # 高度在涨 = 还有节点活着 = 停不掉 = 绝不能起新版本。
-  H_PRE="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
+  H_PRE=\"\$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)\"
   sleep 12
-  H_POST="$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)"
-  echo "  停后高度: ${H_PRE:-?} → ${H_POST:-?}"
-  if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; then
+  H_POST=\"\$(curl -s --max-time 5 http://127.0.0.1:9221/height | tr -dc 0-9)\"
+  echo \"  停后高度: \${H_PRE:-?} → \${H_POST:-?}\"
+  if [ -n \"\${H_PRE:-}\" ] && [ -n \"\${H_POST:-}\" ] && [ \"\$H_POST\" -gt \"\$H_PRE\" ]; then
     echo '!! 停掉之后链还在出块 —— 旧节点**没停掉**(stop 认不出它们)。' >&2
     echo '!! 拒绝启动新版本:那会有两份进程争同一个数据目录。' >&2
     echo '!! 先查清楚为什么 stop 认不出进程(多半是配置路径与实际运行的不一致),' >&2
