@@ -2,7 +2,7 @@
 // 认知地图(浏览器视图)。
 //
 // 数据来自 /map:链上的引用关系、可信度,以及正文仓库里的标题。**不新增链上状态**,也不需要额外权限。
-// 读法:列 = 领域,行 = 层级(自下而上 基础 → 解释 → 场景 → 应用);
+// 读法:列 = 领域,行 = 层级(自下而上 基础学科 → 基础 → 解释 → 场景 → 应用;基础学科单独占最底一层);
 //       点的颜色 = 有效可信度(越亮越可信),点的大小 = 有多少单元直接或间接依据它;
 //       实线 = 依据(可信度沿它传递),虚线 = 参见,红线 = 取代。
 // 用 SVG 画:文字清楚、悬停与点击可以落在每个点上。
@@ -11,6 +11,13 @@
   const el = (id) => document.getElementById(id);
   const LAYERS = ["foundation", "explanation", "scenario", "application"];
   const LAYER_NAME = { foundation: "基础", explanation: "解释", scenario: "场景", application: "应用" };
+  // 基础学科(词表 drafts 以 base-science/ 开头的域:域 4 物理 · 5 生物 · 6 数学)
+  // 在图上**单独占最底下一层** —— 它们是整个体系的地基,不是某个领域的一部分。
+  const SCIENCE_LAYER = "base-science";
+  LAYER_NAME[SCIENCE_LAYER] = "基础学科";
+  const isBaseDomain = (d) => (typeof DOMAIN_BASE !== "undefined" && DOMAIN_BASE.has(String(d)));
+  const rowOf = (n) => (isBaseDomain(n.domain) ? SCIENCE_LAYER : n.layer);
+  const layerNameOf = (n) => LAYER_NAME[rowOf(n)] || rowOf(n);
   const KIND_NAME = { basis: "依据", "see-also": "参见", supersedes: "取代" };
   const LIFE_NAME = { active: "活跃", dormant: "休眠", contested: "竞争", superseded: "已取代" };
   const TAG_NAME = { peak: "峰", plateau: "高原", ridge: "山脊", valley: "山谷", fault: "断层", slope: "坡", plain: "平地" };
@@ -45,13 +52,15 @@
   function layout(data, W) {
     const nodes = data.nodes || [];
     const domains = [...new Set(nodes.map((n) => n.domain))].sort((a, b) => Number(a) - Number(b));
-    const layers = LAYERS.filter((l) => nodes.some((n) => n.layer === l));
+    const layers = LAYERS.filter((l) => nodes.some((n) => rowOf(n) === l));
+    // 基础学科层放在**最底下**(layers[0] 在 rowTop 的计算里拿到最大的 y)
+    if (nodes.some((n) => rowOf(n) === SCIENCE_LAYER)) layers.unshift(SCIENCE_LAYER);
     const padL = 64, padR = 16, padT = 40, colGap = 24;
     const colW = (W - padL - padR - colGap * (domains.length - 1)) / Math.max(1, domains.length);
     const slot = 128;                       // 每个点占的最小宽度(放得下一行短标题)
     const perLine = Math.max(1, Math.floor(colW / slot));
     const lineH = 76;
-    const cell = (d, l) => nodes.filter((n) => n.domain === d && n.layer === l);
+    const cell = (d, l) => nodes.filter((n) => n.domain === d && rowOf(n) === l);
     const x = new Map();
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const basisOut = (n) => n.cites.filter((e) => e.kind === "basis").map((e) => e.to).filter((t) => byId.has(t));
@@ -85,15 +94,17 @@
       if (ka === null) return 1; if (kb === null) return -1;
       return ka - kb || Number(a.id) - Number(b.id);
     });
-    // 第一遍:基础按下游数(重要的居中靠前),上层按依据的重心
-    for (const d of domains) {
-      const base = cell(d, "foundation").sort((a, b) => (b.downstream - a.downstream) || (Number(a.id) - Number(b.id)));
-      place(d, "foundation", base);
+    // 第一遍:基础层(含基础学科层)按下游数(重要的居中靠前),上层按依据的重心
+    const baseRows = ["foundation", SCIENCE_LAYER].filter((l) => layers.includes(l));
+    const upperRows = layers.filter((l) => !baseRows.includes(l));
+    for (const l of baseRows) for (const d of domains) {
+      const base = cell(d, l).sort((a, b) => (b.downstream - a.downstream) || (Number(a.id) - Number(b.id)));
+      place(d, l, base);
     }
-    for (const l of layers.filter((l) => l !== "foundation")) for (const d of domains) place(d, l, sortBy(cell(d, l), (n) => mean(basisOut(n))));
+    for (const l of upperRows) for (const d of domains) place(d, l, sortBy(cell(d, l), (n) => mean(basisOut(n))));
     // 第二遍:基础层按依据它的上层点的重心重排,再重排上层
-    for (const d of domains) place(d, "foundation", sortBy(cell(d, "foundation"), (n) => mean(basisIn(n))));
-    for (const l of layers.filter((l) => l !== "foundation")) for (const d of domains) place(d, l, sortBy(cell(d, l), (n) => mean(basisOut(n))));
+    for (const l of baseRows) for (const d of domains) place(d, l, sortBy(cell(d, l), (n) => mean(basisIn(n))));
+    for (const l of upperRows) for (const d of domains) place(d, l, sortBy(cell(d, l), (n) => mean(basisOut(n))));
     return { domains, layers, H, padL, padT, colW, colGap, rowTop, rowH, slot: Math.min(slot, colW) };
   }
 
@@ -110,9 +121,11 @@
     // 层级带与名称
     L.layers.forEach((l, i) => {
       const top = L.rowTop.get(l), h = L.rowH[i];
-      svg("rect", { x: 8, y: top, width: W - 16, height: h - 4, rx: 6, fill: i % 2 ? "rgba(255,255,255,.015)" : "rgba(255,255,255,.035)" }, root);
-      const t = svg("text", { x: 20, y: top + h / 2, fill: "#8b949e", "font-size": 12, "dominant-baseline": "middle" }, root);
-      t.textContent = LAYER_NAME[l];
+      const isSci = l === SCIENCE_LAYER;
+      svg("rect", { x: 8, y: top, width: W - 16, height: h - 4, rx: 6,
+        fill: isSci ? "rgba(88,166,255,.07)" : (i % 2 ? "rgba(255,255,255,.015)" : "rgba(255,255,255,.035)") }, root);
+      const t = svg("text", { x: 20, y: top + h / 2, fill: isSci ? "#58a6ff" : "#8b949e", "font-size": 12, "dominant-baseline": "middle" }, root);
+      t.textContent = isSci ? "基础学科" : LAYER_NAME[l];
     });
     // 领域列标题
     L.domains.forEach((d, i) => {
@@ -146,7 +159,7 @@
     const nodeEls = new Map();
     for (const n of data.nodes) {
       const g = svg("g", { transform: `translate(${n._x},${n._y})`, tabindex: 0, role: "button",
-        "aria-label": `#${n.id} ${n.title || ""},${LAYER_NAME[n.layer]},可信度 ${n.effective}` }, nodeG);
+        "aria-label": `#${n.id} ${n.title || ""},${layerNameOf(n)},可信度 ${n.effective}` }, nodeG);
       g.style.cursor = "pointer";
       const r = radius(n);
       svg("circle", { r: r + 10, fill: "transparent" }, g);                         // 命中区比点大
@@ -197,7 +210,7 @@
     if (!tipEl) return;
     if (!ev || !n) { tipEl.style.display = "none"; return; }
     tipEl.innerHTML = `<b>#${esc(n.id)} ${esc(n.title || "(正文未上传)")}</b><br>
-      ${esc(LAYER_NAME[n.layer])} · ${esc(domainLabel(n.domain))} · ${esc(LIFE_NAME[n.lifecycle] || n.lifecycle)}<br>
+      ${esc(layerNameOf(n))} · ${esc(domainLabel(n.domain))} · ${esc(LIFE_NAME[n.lifecycle] || n.lifecycle)}<br>
       有效可信度 <b>${esc(n.effective)}</b> · ${n.passes} 位核验通过<br>
       ${n.downstream ? `${n.downstream} 个单元直接或间接依据它` : "还没有单元依据它"}`;
     tipEl.style.display = "block";
@@ -547,7 +560,7 @@
     const rows = data.nodes.slice().sort((a, b) => (b.downstream - a.downstream) || (Number(a.id) - Number(b.id)));
     return `<table><tr><th>单元</th><th>标题</th><th>领域</th><th>层级</th><th>有效可信度</th><th>核验通过</th><th>依据它的单元</th><th>状态</th></tr>` +
       rows.map((n) => `<tr><td><a class='link' data-unit='${esc(n.id)}'>#${esc(n.id)}</a></td><td>${esc(n.title || "—")}</td>
-        <td>${esc(domainLabel(n.domain))}</td><td>${esc(LAYER_NAME[n.layer])}</td><td>${esc(n.effective)}</td>
+        <td>${esc(domainLabel(n.domain))}</td><td>${esc(layerNameOf(n))}</td><td>${esc(n.effective)}</td>
         <td>${n.passes}</td><td>${n.downstream}</td><td>${esc(LIFE_NAME[n.lifecycle] || n.lifecycle)}</td></tr>`).join("") + "</table>";
   }
 
@@ -567,8 +580,10 @@
     }
     if (!(data.nodes || []).length) { setView("<h2 style='border:0;padding:0 0 4px'>认知地图</h2><p class='mut'>链上还没有知识单元。</p>"); return; }
     setView(`<h2 style='border:0;padding:0 0 4px'>认知地图</h2>
-      <p class='mut'>每个点是一个知识单元。列是领域,行是层级(自下而上 基础 → 解释 → 场景 → 应用),
-      连线是引用。<b>先核验大的、暗的点</b>:很多单元依据它,而它的可信度还低,核验它抬高的最多。
+      <p class='mut'>每个点是一个知识单元。列是领域,行是层级 ——
+      自下而上:<b>基础学科</b>(物理 · 生物 · 数学,终极地基)→ <b>基础</b> → <b>解释</b> → <b>场景</b> → <b>应用</b>,
+      连线是引用。基础学科单独占最底下一层:它是整个体系的地基,依据为空,不向下引用。
+      <b>先核验大的、暗的点</b>:很多单元依据它,而它的可信度还低,核验它抬高的最多。
       数据全部来自链上的引用与核验记录。</p>
       <div class='mapBar'>
         <span class='mapSeg' role='group' aria-label='视图'>
@@ -598,7 +613,7 @@
       const cites = n.cites.map((e) => `#${esc(e.to)}(${esc(KIND_NAME[e.kind] || e.kind)})`).join("、") || "—";
       const cited = n.cited_by.map((e) => `#${esc(e.from)}`).join("、") || "—";
       box.innerHTML = `<div style='margin-top:10px;border-top:1px solid var(--line);padding-top:8px'>
-        <b>#${esc(n.id)} ${esc(n.title || "")}</b> · ${esc(LAYER_NAME[n.layer])} · ${esc(domainLabel(n.domain))}
+        <b>#${esc(n.id)} ${esc(n.title || "")}</b> · ${esc(layerNameOf(n))} · ${esc(domainLabel(n.domain))}
         · 有效可信度 ${esc(n.effective)} · ${n.passes} 位核验通过 · ${esc(LIFE_NAME[n.lifecycle] || n.lifecycle)}
         · 图上的位置:${esc(TAG_NAME[n.tags[0]] || n.tags[0])}
         <br>它引用:${cites}<br>引用它的:${cited}

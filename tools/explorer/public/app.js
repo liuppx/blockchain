@@ -278,10 +278,16 @@ function layerHint(u) {
 // (/rpc/domains,旧节点没有就退回词表),把还没激活的领域标出来,不让成员选。
 const DOMAIN_ZH = {};
 const DOMAIN_PENDING = new Set();   // 词表里有、但链还没接受的领域
+// 基础学科域(词表里 drafts 以 base-science/ 开头:域 4 物理 · 5 生物 · 6 数学)。
+// 它们不是"领域"的一部分,而是**整张图的地基** —— 地形图上单独占最底下一层。
+const DOMAIN_BASE = new Set();
 async function loadDomains() {
   try {
     const scheme = await (await fetch("/ns/v1/domains.jsonld")).json();
-    for (const c of scheme.concepts || []) DOMAIN_ZH[c.notation] = (c.prefLabel && c.prefLabel.zh) || c.notation;
+    for (const c of scheme.concepts || []) {
+      DOMAIN_ZH[c.notation] = (c.prefLabel && c.prefLabel.zh) || c.notation;
+      if (c.drafts && String(c.drafts).startsWith("base-science/")) DOMAIN_BASE.add(String(c.notation));
+    }
   } catch (_) { /* 取不到就只显示编号 */ }
   try {
     const r = await fetch("/rpc/domains", { headers: { Accept: "application/json" } });
@@ -621,4 +627,4 @@ connect();
 
 // 给别的视图用(地基视图要打开单元、读正文、拿领域名)。
 // ⚠ 这些是**同一个页面**里的模块,共用一份实现 —— 不要在 foundation.js 里复制。
-window.ZXApp = { showUnit, fetchBody, esc, mdInline, splitSections, DOMAIN_ZH, loadDomains };
+window.ZXApp = { showUnit, fetchBody, esc, mdInline, splitSections, DOMAIN_ZH, DOMAIN_BASE, loadDomains };
