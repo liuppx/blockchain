@@ -142,6 +142,18 @@ info "重启节点(重放全部历史,约几分钟)"
 #   2026-12-12 的部署失败就是被"status 说停了、其实还在跑"骗过去的。)
 # ⇒ 所以用一道**独立于进程识别**的判据:**链还在不在出块**。
 #   高度在涨 = 还有节点活着 = 停不掉 = 绝不能重启。
+#
+# ⚠ 先停:链在出块就先 stop(否则下面量到的是"还在跑"——节点当然还在出块,
+#   会**永远**拒绝,脚本从没真的重启过。2026-12-27 实测踩到)。
+S_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+sleep 8
+S_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+if [ -n "${S_PRE:-}" ] && [ -n "${S_POST:-}" ] && [ "$S_POST" -gt "$S_PRE" ]; then
+  echo "  链在出块 → 停掉旧节点"
+  remote "cd $DEPLOY && scripts/starter.sh stop" | tail -6 | sed 's/^/  /'
+else
+  echo "  链没在出块 → 跳过 stop"
+fi
 H_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
 sleep 12
 H_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
