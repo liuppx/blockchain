@@ -155,7 +155,9 @@ if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; th
 fi
 echo "  旧节点已确认退出(链不再出块)"
 remote "cd $DEPLOY && scripts/starter.sh restart" | tail -6 | sed 's/^/  /'
-remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 60 --interval 6" | tail -3 | sed 's/^/  /' \
+# 重放时间随链长增长:294 万块上实测 ~17–20 分钟 ⇒ 6 分钟(retries 60)不够,
+# 会误报"健康检查没通过"。给到 30 分钟(和 deploy-nodes.sh 的 20 分钟同源)。
+remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 300 --interval 6" | tail -3 | sed 's/^/  /' \
   || fail "健康检查没通过;回退:cp config/genesis.toml.bak-$STAMP config/genesis.toml && scripts/starter.sh restart"
 # 重启后高度会**先掉再追上来**(节点要重放全部历史),所以不能直接比大小。
 # 判据是**再等一会儿,它必须自己涨上去**:
