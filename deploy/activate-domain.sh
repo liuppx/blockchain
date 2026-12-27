@@ -56,7 +56,7 @@ fi
 [[ "$HEIGHT" =~ ^[0-9]+$ ]] || fail "--height 应为整数"
 
 info "前置检查"
-CUR="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+CUR="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 [ -n "$CUR" ] || fail "读不到远端高度"
 echo "  当前高度 $CUR,激活高度 $HEIGHT(还有 $((HEIGHT - CUR)) 块,约 $(( (HEIGHT - CUR) / 3600 )) 小时)"
 [ "$HEIGHT" -gt $((CUR + MIN_LEAD)) ] || fail "激活高度离现在太近(至少要领先 $MIN_LEAD 块),来不及安全重启"
@@ -119,7 +119,7 @@ remote "set -e; cd $DEPLOY/config
 
 on_fail() {
   echo >&2
-  echo "!! 排期中途失败。创世已追加 [[domains]],备份在 config/genesis.toml.bak-$STAMP。" >&2
+  echo "!! 排期中途失败。创世已追加 [[domains]],备份在 config/genesis.toml.bak-${STAMP}。" >&2
   echo "!! 激活高度 $HEIGHT 之前可以安全回退:" >&2
   echo "!!   ssh -p 10022 $HOST 'cd $DEPLOY && cp config/genesis.toml.bak-$STAMP config/genesis.toml && scripts/starter.sh restart'" >&2
 }
@@ -145,18 +145,18 @@ info "重启节点(重放全部历史,约几分钟)"
 #
 # ⚠ 先停:链在出块就先 stop(否则下面量到的是"还在跑"——节点当然还在出块,
 #   会**永远**拒绝,脚本从没真的重启过。2026-12-27 实测踩到)。
-S_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+S_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 sleep 8
-S_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+S_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 if [ -n "${S_PRE:-}" ] && [ -n "${S_POST:-}" ] && [ "$S_POST" -gt "$S_PRE" ]; then
   echo "  链在出块 → 停掉旧节点"
   remote "cd $DEPLOY && scripts/starter.sh stop" | tail -6 | sed 's/^/  /'
 else
   echo "  链没在出块 → 跳过 stop"
 fi
-H_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+H_PRE="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 sleep 12
-H_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+H_POST="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 echo "  停后高度: ${H_PRE:-?} → ${H_POST:-?}"
 if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; then
   echo "!! 停掉之后链还在出块 —— 旧节点**没停掉**(stop 认不出它们)。" >&2
@@ -176,9 +176,9 @@ remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 300 --interv
 # 停在旧高度不动 = 有旧进程还在写链(危险);
 # 停在新版本重放的高度上不动 = 新版本没在推进(另一回事,健康检查会报)。
 sleep 12
-H_A1="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+H_A1="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 sleep 12
-H_A2="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9)"
+H_A2="$(remote "curl -s --max-time 5 $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 echo "  重启后高度: ${H_BEFORE:-?} → ${H_A1:-?} → ${H_A2:-?}"
 if [ -n "${H_A1:-}" ] && [ -n "${H_A2:-}" ] && [ "$H_A2" -le "$H_A1" ]; then
   echo "!! 重启后 24 秒内高度没有增长(${H_A1} → ${H_A2})。" >&2
@@ -210,8 +210,8 @@ case "$SCHED" in
   *"domain-$DOMAIN_ID@$HEIGHT"*) ;;
   *) fail "时刻表里没有 domain-$DOMAIN_ID@$HEIGHT:$SCHED" ;;
 esac
-H1="$(remote "curl -s $RPC_LOCAL/height" | tr -dc 0-9)"; sleep 10
-H2="$(remote "curl -s $RPC_LOCAL/height" | tr -dc 0-9)"
+H1="$(remote "curl -s $RPC_LOCAL/height" | tr -dc 0-9 || true)"; sleep 10
+H2="$(remote "curl -s $RPC_LOCAL/height" | tr -dc 0-9 || true)"
 echo "  高度 $H1 → $H2(在出块)"
 [ "$H2" -gt "$H1" ] || fail "重启后不出块"
 trap - ERR
