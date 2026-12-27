@@ -166,7 +166,9 @@ if [ -n "${H_PRE:-}" ] && [ -n "${H_POST:-}" ] && [ "$H_POST" -gt "$H_PRE" ]; th
   exit 1
 fi
 echo "  旧节点已确认退出(链不再出块)"
-remote "cd $DEPLOY && scripts/starter.sh restart" | tail -6 | sed 's/^/  /'
+# ⚠ 用 start,不是 restart:前面已经 stop 过并确认停干净了;
+#   restart 里的 stop 会因认不出进程(已经停了)报 "认不出任何 node run 进程" 而失败。
+remote "cd $DEPLOY && scripts/starter.sh start" | tail -6 | sed 's/^/  /'
 # 重放时间随链长增长:294 万块上实测 ~17–20 分钟 ⇒ 6 分钟(retries 60)不够,
 # 会误报"健康检查没通过"。给到 30 分钟(和 deploy-nodes.sh 的 20 分钟同源)。
 remote "cd $DEPLOY && scripts/health-check.sh --level all --retries 300 --interval 6" | tail -3 | sed 's/^/  /' \
