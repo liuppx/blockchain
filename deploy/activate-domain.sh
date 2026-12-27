@@ -82,7 +82,8 @@ info "远端版本是否实现了按高度新增领域(要先用 deploy-nodes.sh
 VER_DIR="$(remote "readlink -f $DEPLOY")"
 echo "  远端版本:$VER_DIR"
 for p in 9221 9222 9223 9224; do
-  DOM="$(remote "curl -s --max-time 5 -H 'Accept: application/json' http://127.0.0.1:$p/domains")"
+  # || true:节点刚起或繁忙时 RPC 可能一时不应答;set -e 会因此静默退出。
+  DOM="$(remote "curl -s --max-time 5 -H 'Accept: application/json' http://127.0.0.1:$p/domains" || true)"
   case "$DOM" in
     *'"next"'*) echo "  ✓ :$p /domains 可用" ;;
     *) fail "节点 :$p 没有实现 /domains(老版本):先部署新版本。响应:${DOM:0:120}" ;;
@@ -196,7 +197,8 @@ info "核对:每个节点都要报同一个领域集合"
 # 而不是"next 里有 3"。到 H* 之后再查一次,那时才应该有 3。
 DOMS=""
 for p in 9221 9222 9223 9224; do
-  DOM="$(remote "curl -s --max-time 5 -H 'Accept: application/json' http://127.0.0.1:$p/domains")"
+  # || true:节点刚起或繁忙时 RPC 可能一时不应答;set -e 会因此静默退出。
+  DOM="$(remote "curl -s --max-time 5 -H 'Accept: application/json' http://127.0.0.1:$p/domains" || true)"
   echo "  :$p $DOM"
   NEXT="$(printf '%s' "$DOM" | sed -n 's/.*"next":\[\([^]]*\)\].*/\1/p')"
   DOMS="$DOMS $NEXT"
